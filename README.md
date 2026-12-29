@@ -1,4 +1,4 @@
-# Dashboard Pessoal • 1.0.0
+# Dashboard Pessoal • 1.1.0
 
 PWA de uso pessoal, em português, mobile-first. Nenhum login, servidor ou rastreamento. IndexedDB (Dexie) armazena tarefas e configurações no navegador. O código não inclui dados pessoais nem segredos.
 
@@ -27,7 +27,7 @@ O funcionamento offline e a instalação são testáveis na compilação de prod
 ## Regras
 - Categorias iniciais editáveis, peso 1 por padrão. O percentual geral é a média ponderada da taxa de conclusão por categoria com tarefas contabilizáveis; os contadores são absolutos.
 - Semana de segunda a domingo, incluindo tarefas programadas futuras no progresso semanal. Mapa de calor não contabiliza futuro. Canceladas e dias de descanso são neutros. Dia sem tarefas também é neutro. Sequência: dias com 100% concluído, ignorando descanso; hoje em curso não interrompe sequência.
-- Tarefas recorrentes geram ocorrências independentes. Pendências recorrentes antigas não aparecem no checklist ativo, mas continuam no histórico e calendário. Recorrência mensal nos dias inexistentes e anual de 29/02 pula o período. Pendências únicas permanecem em atraso; tarefas sem data entram nos indicadores na data da conclusão.
+- Tarefas recorrentes geram ocorrências independentes. Ajuste o intervalo, os dias da semana, horário opcional e término nunca, em uma data (inclusive) ou após um número de ocorrências. Faltas e cancelamentos contam como ocorrências da série; ao editar, o histórico é preservado e as ocorrências anteriores contam para o limite. Backups antigos sem término continuam sem limite. Pendências recorrentes antigas não aparecem no checklist ativo, mas continuam no histórico e calendário. Recorrência mensal nos dias inexistentes e anual de 29/02 pula o período. Pendências únicas permanecem em atraso; tarefas sem data entram nos indicadores na data da conclusão.
 - Subtarefas não contam isoladamente. Ao concluir todas, a tarefa é concluída; marcar a tarefa marca suas subtarefas.
 - Metas contam tarefas concluídas no intervalo original, não acumulam saldo. Metas por categoria ou gerais.
 - Exportações CSV e JSON, relatório imprimível em PDF pelo navegador. Importação desta versão aceita JSON do próprio app, validado antes de substituir. Exportação CSV não equivale a backup integral.

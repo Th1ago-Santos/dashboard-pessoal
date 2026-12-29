@@ -12,7 +12,9 @@ export function range(s:string,p:Period):[string,string]{const d=parse(s);if(p==
 const date=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(s=>!isNaN(parse(s).getTime())&&day(parse(s))===s)
 const color=z.string().regex(/^#[0-9a-fA-F]{6}$/)
 const catSchema=z.object({id:z.string(),name:z.string().min(1),color,icon:z.string(),weight:z.number().positive().max(100),hidden:z.boolean(),image:z.string().optional()})
-const taskSchema=z.object({id:z.string(),title:z.string().min(1),category:z.string(),start:date.nullable(),time:z.string(),repeat:z.enum(['none','daily','weekly','monthly','yearly']),interval:z.number().int().min(1).max(365),weekdays:z.array(z.number().int().min(0).max(6)),subs:z.array(z.string()),archived:z.boolean(),effective:date})
+const repeatEndSchema=z.discriminatedUnion('mode',[z.object({mode:z.literal('never')}),z.object({mode:z.literal('date'),date}),z.object({mode:z.literal('count'),count:z.number().int().min(1).max(10000)})])
+export type RepeatEnd=z.infer<typeof repeatEndSchema>
+const taskSchema=z.object({id:z.string(),title:z.string().min(1),category:z.string(),start:date.nullable(),time:z.string(),repeat:z.enum(['none','daily','weekly','monthly','yearly']),interval:z.number().int().min(1).max(365),weekdays:z.array(z.number().int().min(0).max(6)),repeatEnd:repeatEndSchema.optional(),subs:z.array(z.string()),archived:z.boolean(),effective:date})
 const occurrenceSchema=z.object({id:z.string(),taskId:z.string(),title:z.string(),category:z.string(),date:date.nullable(),time:z.string(),recurring:z.boolean(),subs:z.array(z.object({text:z.string(),done:z.boolean()})),status:z.enum(['pending','done','cancelled']),completed:date.nullable()})
 const goalSchema=z.object({id:z.string(),title:z.string(),category:z.string(),start:date,end:date,target:z.number().int().positive()}).refine(x=>x.start<=x.end)
 const settingsSchema=z.object({name:z.string(),theme:z.enum(['auto','dark','light']),accent:color,heat:color,widgets:z.array(z.enum(['progress','heat','categories','today','streak'])),rest:z.array(date),backupAt:z.string(),backupDays:z.number().int().min(0),morning:z.string(),evening:z.string(),weekly:z.string(),reviews:z.record(z.string()),reminders:z.boolean()})
@@ -21,7 +23,18 @@ export type Category=z.infer<typeof catSchema>;export type Task=z.infer<typeof t
 export const defaults:Settings={name:'',theme:'auto',accent:'#8952f6',heat:'#22c55e',widgets:['progress','heat','categories','today','streak'],rest:[],backupAt:'',backupDays:7,morning:'08:00',evening:'20:00',weekly:'18:00',reviews:{},reminders:false}
 export const initialCategories:Category[]=[['estudo','Estudo','#339bff','BookOpen'],['corrida','Corrida','#22c55e','Footprints'],['musculacao','Musculação','#ff5968','Dumbbell'],['leitura','Leitura','#b46cff','BookMarked'],['faculdade','Faculdade','#22cedb','GraduationCap']].map(([id,name,color,icon])=>({id,name,color,icon,weight:1,hidden:false}))
 const diff=(a:string,b:string)=>Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/86400000)
-export function matches(t:Task,d:string){if(!t.start||d<t.start||d<t.effective||t.archived)return false;const start=parse(t.start),cur=parse(d),delta=diff(t.start,d);if(t.repeat==='none')return delta===0;if(t.repeat==='daily')return delta%t.interval===0;if(t.repeat==='weekly')return Math.floor(diff(week(t.start),week(d))/7)%t.interval===0&&(t.weekdays.length?t.weekdays:[start.getDay()]).includes(cur.getDay());if(t.repeat==='monthly'){const n=(cur.getFullYear()-start.getFullYear())*12+cur.getMonth()-start.getMonth();return n%t.interval===0&&cur.getDate()===start.getDate()}return (cur.getFullYear()-start.getFullYear())%t.interval===0&&cur.getMonth()===start.getMonth()&&cur.getDate()===start.getDate()}
+export function matches(t:Task,d:string){if(!t.start||d<t.start||d<t.effective||t.archived||(t.repeat!=='none'&&t.repeatEnd?.mode==='date'&&d>t.repeatEnd.date))return false;const start=parse(t.start),cur=parse(d),delta=diff(t.start,d);if(t.repeat==='none')return delta===0;if(t.repeat==='daily')return delta%t.interval===0;if(t.repeat==='weekly')return Math.floor(diff(week(t.start),week(d))/7)%t.interval===0&&(t.weekdays.length?t.weekdays:[start.getDay()]).includes(cur.getDay());if(t.repeat==='monthly'){const n=(cur.getFullYear()-start.getFullYear())*12+cur.getMonth()-start.getMonth();return n%t.interval===0&&cur.getDate()===start.getDate()}return (cur.getFullYear()-start.getFullYear())%t.interval===0&&cur.getMonth()===start.getMonth()&&cur.getDate()===start.getDate()}
+// Existing tasks without repeatEnd retain unlimited recurrence.
+export function recurrenceDates(t:Task,until:string,previousCount=0):string[]{
+ if(!t.start||t.archived||t.repeat==='none')return []
+ const first=t.start>t.effective?t.start:t.effective
+ const last=t.repeatEnd?.mode==='date'&&t.repeatEnd.date<until?t.repeatEnd.date:until
+ const limit=t.repeatEnd?.mode==='count'?Math.max(0,t.repeatEnd.count-previousCount):Infinity
+ const result:string[]=[]
+ if(limit===0||last<first)return result
+ for(let d=first;d<=last;d=add(d,1)){if(matches(t,d)){result.push(d);if(result.length>=limit)break}}
+ return result
+}
 export function occurrence(t:Task,d:string|null):Occurrence{return{id:t.id+':'+(d??'inbox'),taskId:t.id,title:t.title,category:t.category,date:d,time:t.time,recurring:t.repeat!=='none',subs:t.subs.map(text=>({text,done:false})),status:'pending',completed:null}}
 export function activeDate(o:Occurrence){return o.date??o.completed}
 export function between(os:Occurrence[],a:string,b:string){return os.filter(o=>{const d=activeDate(o);return d&&d>=a&&d<=b})}
