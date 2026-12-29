@@ -1,0 +1,19 @@
+import {describe,it,expect} from 'vitest'
+import {matches,metrics,occurrence,consistency,goalProgress,range,initialCategories,type Task} from './model'
+import {blank,materialize,saveTask,archiveTask,toggle} from './db'
+const t:Task={id:'a',title:'Estudar',category:'estudo',start:'2026-12-28',time:'',repeat:'weekly',interval:1,weekdays:[1,3,5],subs:['A','B'],archived:false,effective:'2026-12-28'}
+describe('recorrência',()=>{
+ it('usa dias da semana e intervalo',()=>{expect(matches(t,'2026-12-28')).toBe(true);expect(matches(t,'2026-12-29')).toBe(false);expect(matches({...t,interval:2},'2027-01-04')).toBe(false);expect(matches({...t,interval:2},'2027-01-11')).toBe(true)})
+ it('materializa sem duplicatas e mantém faltas',()=>{const s=blank();s.tasks=[t];materialize(s,'2027-01-03');materialize(s,'2027-01-03');expect(s.occurrences.map(o=>o.date)).toEqual(['2026-12-28','2026-12-30','2027-01-01']);expect(metrics(s.occurrences,initialCategories).total).toBe(3)})
+ it('edição preserva ocorrência passada',()=>{const s=blank();s.tasks=[t];materialize(s,'2027-01-03');saveTask(s,{...t,title:'Novo título'},'2026-12-30');expect(s.occurrences.find(o=>o.date==='2026-12-28')?.title).toBe('Estudar');expect(s.occurrences.find(o=>o.date==='2026-12-30')?.title).toBe('Novo título')})
+ it('remarcar tarefa única não duplica',()=>{const s=blank();const single={...t,repeat:'none' as const};s.tasks=[single];materialize(s);saveTask(s,{...single,start:'2027-01-02'},'2026-12-29');expect(s.occurrences).toHaveLength(1);expect(s.occurrences[0].date).toBe('2027-01-02')})
+ it('arquivar não apaga conclusão',()=>{const s=blank();s.tasks=[t];s.occurrences=[occurrence(t,'2026-12-28')];toggle(s,s.occurrences[0].id);archiveTask(s,t.id);expect(s.occurrences[0].status).toBe('done');expect(s.tasks[0].archived).toBe(true)})
+ it('concluir e desfazer sincroniza subtarefas',()=>{const s=blank();s.occurrences=[occurrence(t,'2026-12-28')];toggle(s,s.occurrences[0].id);expect(s.occurrences[0].subs.every(x=>x.done)).toBe(true);toggle(s,s.occurrences[0].id);expect(s.occurrences[0].subs.every(x=>!x.done)).toBe(true)})
+})
+describe('indicadores',()=>{
+ it('dias vazios e descanso são neutros',()=>{expect(metrics([],initialCategories).pct).toBeNull();expect(metrics([occurrence(t,'2026-12-28')],initialCategories,['2026-12-28']).pct).toBeNull()})
+ it('pondera categorias, exclui canceladas',()=>{const a=occurrence(t,'2026-12-28');a.status='done';const b=occurrence({...t,id:'b',category:'corrida'},'2026-12-28');const c={...b,status:'cancelled' as const};expect(metrics([a,b,c],initialCategories).pct).toBe(50);expect(metrics([a,b,c],initialCategories.map(x=>x.id==='estudo'?{...x,weight:3}:x)).pct).toBe(75)})
+ it('descanso não interrompe sequência',()=>{const a={...occurrence(t,'2026-12-28'),status:'done' as const};const b={...occurrence(t,'2026-12-30'),status:'done' as const};expect(consistency([a,b],initialCategories,['2026-12-29'],'2026-12-30')).toEqual({current:2,best:2})})
+ it('metas encerram no período original',()=>{const a={...occurrence(t,'2026-12-28'),status:'done' as const};const b={...occurrence(t,'2027-01-04'),status:'done' as const};expect(goalProgress({id:'g',title:'Meta',category:'estudo',start:'2026-12-28',end:'2027-01-03',target:2},[a,b])).toBe(1)})
+ it('semana começa segunda e atravessa ano',()=>expect(range('2026-12-29','week')).toEqual(['2026-12-28','2027-01-03']))
+})
