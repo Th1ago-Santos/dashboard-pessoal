@@ -1,0 +1,39 @@
+# Dashboard Pessoal • 1.0.0
+
+PWA de uso pessoal, em português, mobile-first. Nenhum login, servidor ou rastreamento. IndexedDB (Dexie) armazena tarefas e configurações no navegador. O código não inclui dados pessoais nem segredos.
+
+## Rodar localmente
+Node.js 22+ e npm:
+```sh
+npm ci
+npm test
+npm run dev
+npm run build
+npm run preview
+# teste de interface e offline (instale o Chromium antes)
+npx playwright install chromium
+npm run test:e2e
+```
+O funcionamento offline e a instalação são testáveis na compilação de produção servida por HTTPS ou localhost.
+
+## Publicação no GitHub Pages
+1. Crie o repositório público vazio `dashboard-pessoal` e envie os arquivos deste projeto à branch `main`.
+2. Em Settings → Pages → Build and deployment → Source, escolha **GitHub Actions**.
+3. Em Actions, execute “Testar e publicar” (Run workflow) se não tiver executado automaticamente. O workflow testa, compila e publica `dist`.
+4. Abra o endereço exibido no resultado do deployment. Não mude a origem/endereço sem antes exportar backup.
+5. No Samsung/Android, abra o endereço HTTPS no Chrome, menu ⋮ → Instalar aplicativo (ou Adicionar à tela inicial), confirme e abra o ícone.
+6. Novos commits em main acionam testes e publicação. O service worker verifica versões e informa quando uma nova versão está pronta; toque em Atualizar após finalizar sua edição. Ao fechar todas as instâncias, a nova versão também poderá ser ativada pelo navegador. IndexedDB não é apagado pelo service worker.
+
+## Regras
+- Categorias iniciais editáveis, peso 1 por padrão. O percentual geral é a média ponderada da taxa de conclusão por categoria com tarefas contabilizáveis; os contadores são absolutos.
+- Semana de segunda a domingo, incluindo tarefas programadas futuras no progresso semanal. Mapa de calor não contabiliza futuro. Canceladas e dias de descanso são neutros. Dia sem tarefas também é neutro. Sequência: dias com 100% concluído, ignorando descanso; hoje em curso não interrompe sequência.
+- Tarefas recorrentes geram ocorrências independentes. Pendências recorrentes antigas não aparecem no checklist ativo, mas continuam no histórico e calendário. Recorrência mensal nos dias inexistentes e anual de 29/02 pula o período. Pendências únicas permanecem em atraso; tarefas sem data entram nos indicadores na data da conclusão.
+- Subtarefas não contam isoladamente. Ao concluir todas, a tarefa é concluída; marcar a tarefa marca suas subtarefas.
+- Metas contam tarefas concluídas no intervalo original, não acumulam saldo. Metas por categoria ou gerais.
+- Exportações CSV e JSON, relatório imprimível em PDF pelo navegador. Importação desta versão aceita JSON do próprio app, validado antes de substituir. Exportação CSV não equivale a backup integral.
+- Ao restaurar, exporte antes um backup dos dados atuais; rollback de código não recupera dados apagados. Não publique backups nem dados pessoais no GitHub.
+- Lembretes são internos enquanto a tela está aberta; PWA estática não garante alarmes com app totalmente fechado. Não há push server nem integração externa. Importação Google Tarefas/planilhas, ícone/nome de instalação personalizados e notificações em segundo plano estão no roadmap.
+- Não há sincronização entre dispositivos. Navegadores podem limpar armazenamento; mantenha backups frequentes.
+
+## Versionamento
+Banco Dexie versão 1 e backup com schema version=1. Futuras versões precisam implementar migrações compatíveis e testes de restauração; jamais limpar a base em atualização. Para voltar ao código anterior, reverta o commit e publique novamente, verificando compatibilidade de banco.
