@@ -1,4 +1,10 @@
 # Histórico
+## 1.3.0 — Redesign e personalização
+- Temas AMOLED, grafite, azul e roxo; controles de densidade, fonte, cantos, contraste, superfície e cores.
+- Painel responsivo com bento grid, navegação adaptada ao desktop, resumo semanal por dia, mapa de calor expandido e gráficos de linha/barras.
+- Reordenação por alça ou setas, ícones ampliados, ações rápidas com gesto e botão, adiamento de tarefas únicas, feedback tátil opcional.
+- Dados locais e backups anteriores preservados.
+
 ## 1.2.0 — Justificativas de produtividade
 
 - Justificar ocorrências individualmente ou em lote por dia e categoria, sem alterar as próximas recorrências.
