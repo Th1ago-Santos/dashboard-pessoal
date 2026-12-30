@@ -25,3 +25,19 @@ describe('término das séries',()=>{
  it('série já encerrada não perde o histórico mesmo com data de término anterior à edição',()=>{const s=blank();s.tasks=[{...t}];materialize(s,'2027-01-10');saveTask(s,{...t,repeatEnd:{mode:'date',date:'2026-12-30'}},'2027-01-02');materialize(s,'2027-02-01');expect(s.occurrences.map(o=>o.date)).toEqual(['2026-12-28','2026-12-30','2027-01-01'])})
  it('mantém recorrência sem término de versões antigas',()=>{const s=blank();s.tasks=[{...t}];materialize(s,'2027-01-10');expect(s.occurrences).toHaveLength(6)})
 })
+
+describe('justificativas de produtividade',()=>{
+ it('exclui somente justificativas neutras do ajustado e mantém o bruto',()=>{
+  const a=occurrence(t,'2026-12-28'), b=occurrence(t,'2026-12-30'), c=occurrence(t,'2027-01-01')
+  a.status='done'; b.justification={reasonId:'service',reason:'Serviço',neutral:true,note:'',recorded:'2026-12-30'}
+  c.justification={reasonId:'time',reason:'Falta de tempo',neutral:false,note:'',recorded:'2027-01-01'}
+  expect(metrics([a,b,c],initialCategories)).toMatchObject({done:1,total:2,rawTotal:3,pct:50,rawPct:33,justified:2,neutral:1,pending:0})
+ })
+ it('dia inteiramente justificado é neutro na sequência, mas não é conclusão de meta',()=>{
+  const a={...occurrence(t,'2026-12-28'),status:'done' as const},b=occurrence(t,'2026-12-29'),c={...occurrence(t,'2026-12-30'),status:'done' as const}
+  b.justification={reasonId:'service',reason:'Serviço',neutral:true,note:'',recorded:'2026-12-29'}
+  expect(metrics([b],initialCategories)).toMatchObject({pct:null,rawPct:0,neutral:1})
+  expect(consistency([a,b,c],initialCategories,[],'2026-12-30')).toEqual({current:2,best:2})
+  expect(goalProgress({id:'g',title:'Meta',category:'estudo',start:'2026-12-28',end:'2026-12-30',target:3},[a,b,c])).toBe(2)
+ })
+})

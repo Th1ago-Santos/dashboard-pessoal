@@ -37,3 +37,7 @@ O funcionamento offline e a instalação são testáveis na compilação de prod
 
 ## Versionamento
 Banco Dexie versão 1 e backup com schema version=1. Futuras versões precisam implementar migrações compatíveis e testes de restauração; jamais limpar a base em atualização. Para voltar ao código anterior, reverta o commit e publique novamente, verificando compatibilidade de banco.
+
+### Justificativas (1.2.0)
+
+Na lista de tarefas, toque no ícone de prancheta ao lado de uma atividade pendente; use o calendário para justificar retroativamente. Em Hoje ou no calendário, **Justificar dia** permite selecionar uma categoria ou todas, sem alterar concluídas, canceladas ou anteriormente justificadas. A aba **Justificativas** em Tarefas contém histórico, filtros e edição/remoção. Ajustes permite personalizar motivos e escolher impacto neutro ou negativo; registros anteriores mantêm o motivo e impacto gravados. O indicador bruto mantém justificativas como não concluídas; o ajustado exclui apenas as neutras. Ambos preservam a ponderação de categorias e a exclusão de descanso e cancelamentos. Nenhuma justificativa conta como conclusão de meta. Dados e backups permanecem locais; o CSV inclui motivo, impacto e observação.
