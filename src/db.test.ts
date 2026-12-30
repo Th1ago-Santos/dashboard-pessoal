@@ -36,3 +36,16 @@ it('backup anterior sem motivos e backup novo com justificativa são restaurados
  const s=blank();const d=add(day(),-1);s.occurrences=[occurrence(routine,d)];justify(s,[s.occurrences[0].id],defaultReasons[0],'plantão')
  await restore(s);expect((await db.state.get('main'))?.occurrences[0].justification).toEqual(s.occurrences[0].justification)
 })
+
+import {postponeSingle} from './db'
+import {defaultAppearance} from './model'
+it('preserva estilo e temas no backup e aceita versão antiga',async()=>{
+ const s=blank();s.settings.theme='amoled';s.settings.appearance={...defaultAppearance,density:'compact',chart:'line',chartColor:'#123456'}
+ await restore(s);expect((await db.state.get('main'))?.settings).toMatchObject({theme:'amoled',appearance:{density:'compact',chart:'line',chartColor:'#123456'}})
+ delete s.settings.appearance;await restore(s);expect((await db.state.get('main'))?.settings.appearance).toBeUndefined()
+})
+it('adiar tarefa única preserva subtarefas e não cria duplicata',()=>{
+ const s=blank();const d=day();const t={...routine,start:d,effective:d,repeat:'none' as const};s.tasks=[t];s.occurrences=[occurrence(t,d)];s.occurrences[0].subs[0].done=true
+ const next=add(d,1);expect(postponeSingle(s,s.occurrences[0].id,next,d)).toBe(true);expect(s.occurrences[0].date).toBe(next);expect(s.occurrences[0].subs[0].done).toBe(true)
+ expect(s.tasks[0].start).toBe(next);expect(postponeSingle(s,s.occurrences[0].id,d,d)).toBe(false)
+})
