@@ -49,3 +49,53 @@ it('adiar tarefa única preserva subtarefas e não cria duplicata',()=>{
  const next=add(d,1);expect(postponeSingle(s,s.occurrences[0].id,next,d)).toBe(true);expect(s.occurrences[0].date).toBe(next);expect(s.occurrences[0].subs[0].done).toBe(true)
  expect(s.tasks[0].start).toBe(next);expect(postponeSingle(s,s.occurrences[0].id,d,d)).toBe(false)
 })
+
+import {editOccurrence,duplicateOccurrence,trashOccurrence,restoreOccurrence,restoreSeries,postponeOccurrence,pauseSeries,materialize,moveOccurrence} from './db'
+import {metrics} from './model'
+it('troca categoria de tarefa única concluída sem perder estado ou duplicar',()=>{
+ const s=blank(),d=day(),t={...routine,repeat:'none' as const,start:d,effective:d}
+ s.tasks=[t];s.occurrences=[occurrence(t,d)];toggle(s,s.occurrences[0].id)
+ saveTask(s,{...t,category:'corrida'},d)
+ expect(s.occurrences).toHaveLength(1);expect(s.occurrences[0]).toMatchObject({category:'corrida',status:'done',completed:d})
+})
+it('edita apenas ocorrência e preserva categoria nova após materialização e edição da série',()=>{
+ const s=blank(),d=day(),t={...routine,start:d,effective:d};s.tasks=[t];materialize(s)
+ const id=t.id+':'+d;expect(editOccurrence(s,id,{...t,category:'corrida',notes:'Nota'})).toBe(true)
+ saveTask(s,{...t,category:'leitura'},d);materialize(s)
+ expect(s.occurrences.find(o=>o.id===id)).toMatchObject({category:'corrida',notes:'Nota'})
+ expect(s.occurrences.find(o=>o.date===add(d,1))?.category).toBe('leitura')
+})
+it('edição desta e próximas mantém ocorrências anteriores',()=>{
+ const s=blank(),d=day(),t={...routine,start:d,effective:d};s.tasks=[t];materialize(s)
+ saveTask(s,{...t,category:'corrida'},d,add(d,2))
+ expect(s.occurrences.find(o=>o.date===d)?.category).toBe('estudo')
+ expect(s.occurrences.find(o=>o.date===add(d,2))?.category).toBe('corrida')
+})
+it('adiamento recorrente mantém slot e não recria a ocorrência original',()=>{
+ const s=blank(),d=day(),t={...routine,start:d,effective:d,repeatEnd:{mode:'count' as const,count:3}};s.tasks=[t];materialize(s)
+ const id=t.id+':'+d;expect(postponeOccurrence(s,id,add(d,3),d)).toBe(true);materialize(s)
+ expect(s.occurrences).toHaveLength(3);expect(s.occurrences.find(o=>o.id===id)).toMatchObject({date:add(d,3),scheduled:d})
+})
+it('lixeira não recria itens, exclui do cálculo e restaura sem perder histórico',()=>{
+ const s=blank(),d=day(),t={...routine,start:d,effective:d};s.tasks=[t];materialize(s)
+ const id=t.id+':'+d;toggle(s,id);trashOccurrence(s,id);materialize(s)
+ expect(metrics(s.occurrences.filter(o=>o.date===d),s.categories).total).toBe(0)
+ restoreOccurrence(s,id);expect(s.occurrences.find(o=>o.id===id)?.status).toBe('done')
+ archiveTask(s,t.id);expect(s.tasks[0].trashedAt).toBe(d)
+ restoreSeries(s,t.id);expect(s.occurrences.find(o=>o.id===id)?.status).toBe('done')
+ expect(s.occurrences.some(o=>o.deletedBySeries)).toBe(false)
+})
+it('pausa é neutra e retomada preserva as ocorrências, duplicação não copia conclusão',()=>{
+ const s=blank(),d=day(),t={...routine,start:d,effective:d};s.tasks=[t];materialize(s)
+ const id=t.id+':'+d;pauseSeries(s,t.id,add(d,2),d)
+ expect(s.occurrences.filter(o=>o.paused)).toHaveLength(3)
+ pauseSeries(s,t.id,null,d);expect(s.occurrences.filter(o=>o.paused)).toHaveLength(0)
+ toggle(s,id);duplicateOccurrence(s,id,d)
+ expect(s.tasks).toHaveLength(2);expect(s.occurrences.at(-1)).toMatchObject({status:'pending',subs:[{text:'A',done:false}]})
+ moveOccurrence(s,['a','b'],'b',-1);expect(s.settings.taskOrder).toEqual(['b','a'])
+})
+it('backup preserva lixeira, exceções e notas',async()=>{
+ const s=blank(),d=day(),t={...routine,start:d,effective:d,notes:'Nota',link:'https://example.com'}
+ s.tasks=[t];materialize(s);trashOccurrence(s,t.id+':'+d);await restore(s)
+ expect((await db.state.get('main'))?.occurrences[0]).toMatchObject({deletedAt:d,notes:'Nota',link:'https://example.com'})
+})
