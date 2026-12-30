@@ -30,3 +30,13 @@ export function justify(s:Backup,ids:string[],reason:Reason,note:string,today=da
  return count
 }
 export function removeJustification(s:Backup,id:string){const o=s.occurrences.find(o=>o.id===id);if(o)delete o.justification}
+
+// Reprograma somente uma tarefa não recorrente pendente, preservando subtarefas.
+export function postponeSingle(s:Backup,id:string,to:string,today=day()){
+ const o=s.occurrences.find(x=>x.id===id),t=s.tasks.find(x=>x.id===o?.taskId)
+ if(!o||!t||t.archived||t.repeat!=='none'||o.recurring||o.status!=='pending'||o.justification||to<=today||(o.date!==null&&to<=o.date))return false
+ const newId=t.id+':'+to
+ if(s.occurrences.some(x=>x.id===newId&&x.id!==id))return false
+ t.start=to;o.date=to;o.id=newId
+ return true
+}
