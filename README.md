@@ -1,4 +1,4 @@
-# Dashboard Pessoal • 1.1.0
+# Dashboard Pessoal • 1.4.0
 
 PWA de uso pessoal, em português, mobile-first. Nenhum login, servidor ou rastreamento. IndexedDB (Dexie) armazena tarefas e configurações no navegador. O código não inclui dados pessoais nem segredos.
 
@@ -45,3 +45,11 @@ Na lista de tarefas, toque no ícone de prancheta ao lado de uma atividade pende
 ### Aparência (1.3.0)
 
 Em Ajustes, escolha entre Sistema, AMOLED Black, Grafite, Midnight Blue, Deep Purple, Escuro e Claro. Aplicar cores sugeridas é opcional; as cores personalizadas não são substituídas automaticamente ao mudar de tema. Densidade, tamanho do texto, cantos, superfície, contraste, gráfico de evolução, tipo de indicador e cor dos gráficos são persistidos localmente. Reordene os widgets em Ajustes pela alça de arrastar ou pelas setas. A tela inicial tem resumo diário e mapa de calor expansível. Deslize uma tarefa para a esquerda ou toque em ações rápidas; é possível concluir, justificar, editar e adiar tarefas únicas elegíveis. Adiar recorrências permanece para o futuro editor de ocorrências. Vibração depende do suporte do navegador/dispositivo e é opcional.
+
+### Gerenciamento avançado (1.4.0)
+
+- Edite uma ocorrência isolada, esta e as próximas ou pendências da série desde hoje. A troca de categoria atualiza o ícone e a lista; correções explícitas de ocorrência mantêm conclusão e justificativa. A série preserva exceções e histórico.
+- Em ações rápidas (três pontos), duplique como tarefa avulsa para hoje, adie uma ocorrência pendente, suba/desça na lista ou envie para a lixeira. Adiamentos recorrentes mantêm o slot original; duas ocorrências distintas podem cair no mesmo dia.
+- Pause uma série até uma data na edição e retome pela lista de tarefas. Slots pausados são neutros e contam para o limite de repetições.
+- Selecione atividades para concluir pendências elegíveis, justificar ou enviar à lixeira. Restaure em Tarefas → Lixeira; não há remoção automática. Restauração da série reativa sua programação.
+- Notas e links HTTP/HTTPS são opcionais. Todos os dados continuam locais; o backup JSON inclui os novos campos e aceita backups antigos.

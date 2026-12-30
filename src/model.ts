@@ -14,7 +14,7 @@ const color=z.string().regex(/^#[0-9a-fA-F]{6}$/)
 const catSchema=z.object({id:z.string(),name:z.string().min(1),color,icon:z.string(),weight:z.number().positive().max(100),hidden:z.boolean(),image:z.string().optional()})
 const repeatEndSchema=z.discriminatedUnion('mode',[z.object({mode:z.literal('never')}),z.object({mode:z.literal('date'),date}),z.object({mode:z.literal('count'),count:z.number().int().min(1).max(10000)})])
 export type RepeatEnd=z.infer<typeof repeatEndSchema>
-const taskSchema=z.object({id:z.string(),title:z.string().min(1),category:z.string(),start:date.nullable(),time:z.string(),repeat:z.enum(['none','daily','weekly','monthly','yearly']),interval:z.number().int().min(1).max(365),weekdays:z.array(z.number().int().min(0).max(6)),repeatEnd:repeatEndSchema.optional(),subs:z.array(z.string()),archived:z.boolean(),effective:date})
+const taskSchema=z.object({id:z.string(),title:z.string().min(1),category:z.string(),start:date.nullable(),time:z.string(),repeat:z.enum(['none','daily','weekly','monthly','yearly']),interval:z.number().int().min(1).max(365),weekdays:z.array(z.number().int().min(0).max(6)),repeatEnd:repeatEndSchema.optional(),subs:z.array(z.string()),archived:z.boolean(),effective:date,notes:z.string().max(4000).optional(),link:z.string().max(2000).optional(),trashedAt:date.optional(),pauseUntil:date.optional(),pauseFrom:date.optional()})
 const reasonSchema=z.object({id:z.string().min(1),name:z.string().trim().min(1).max(100),neutral:z.boolean()})
 const justificationSchema=z.object({reasonId:z.string(),reason:z.string().min(1).max(100),neutral:z.boolean(),note:z.string().max(2000),recorded:date})
 export type Reason=z.infer<typeof reasonSchema>
@@ -22,12 +22,12 @@ export type Justification=z.infer<typeof justificationSchema>
 export const defaultReasons:Reason[]=[
  ['service','Serviço militar',true],['health','Saúde ou indisposição',true],['personal','Compromisso pessoal',true],['unexpected','Imprevisto',true],['rest','Descanso planejado',true],['time','Falta de tempo',false],['discipline','Falta de disciplina',false],['other','Outro motivo',false]
 ].map(([id,name,neutral])=>({id:id as string,name:name as string,neutral:neutral as boolean}))
-const occurrenceSchema=z.object({id:z.string(),taskId:z.string(),title:z.string(),category:z.string(),date:date.nullable(),time:z.string(),recurring:z.boolean(),subs:z.array(z.object({text:z.string(),done:z.boolean()})),status:z.enum(['pending','done','cancelled']),completed:date.nullable(),justification:justificationSchema.optional()})
+const occurrenceSchema=z.object({id:z.string(),taskId:z.string(),title:z.string(),category:z.string(),date:date.nullable(),time:z.string(),recurring:z.boolean(),subs:z.array(z.object({text:z.string(),done:z.boolean()})),status:z.enum(['pending','done','cancelled']),completed:date.nullable(),justification:justificationSchema.optional(),notes:z.string().max(4000).optional(),link:z.string().max(2000).optional(),scheduled:date.optional(),override:z.boolean().optional(),deletedAt:date.optional(),deletedBySeries:z.boolean().optional(),paused:z.boolean().optional()})
 const goalSchema=z.object({id:z.string(),title:z.string(),category:z.string(),start:date,end:date,target:z.number().int().positive()}).refine(x=>x.start<=x.end)
 export const appearanceSchema=z.object({density:z.enum(['comfortable','compact']),font:z.enum(['small','normal','large']),radius:z.enum(['soft','rounded','square']),surface:z.enum(['solid','glass']),surfaceOpacity:z.number().int().min(65).max(100).optional(),contrast:z.enum(['normal','high']),chart:z.enum(['bar','line']),summary:z.enum(['ring','bar']),haptics:z.boolean(),chartColor:color.optional()})
 export type Appearance=z.infer<typeof appearanceSchema>
 export const defaultAppearance:Appearance={density:'comfortable',font:'normal',radius:'rounded',surface:'solid',surfaceOpacity:90,contrast:'normal',chart:'bar',summary:'ring',haptics:false}
-const settingsSchema=z.object({name:z.string(),theme:z.enum(['auto','dark','light','amoled','graphite','midnight','purple']),accent:color,heat:color,widgets:z.array(z.enum(['progress','heat','categories','today','streak'])),rest:z.array(date),backupAt:z.string(),backupDays:z.number().int().min(0),morning:z.string(),evening:z.string(),weekly:z.string(),reviews:z.record(z.string()),reminders:z.boolean(),reasons:z.array(reasonSchema).optional(),appearance:appearanceSchema.optional()})
+const settingsSchema=z.object({name:z.string(),theme:z.enum(['auto','dark','light','amoled','graphite','midnight','purple']),accent:color,heat:color,widgets:z.array(z.enum(['progress','heat','categories','today','streak'])),rest:z.array(date),backupAt:z.string(),backupDays:z.number().int().min(0),morning:z.string(),evening:z.string(),weekly:z.string(),reviews:z.record(z.string()),reminders:z.boolean(),reasons:z.array(reasonSchema).optional(),appearance:appearanceSchema.optional(),taskOrder:z.array(z.string()).optional()})
 export const schema=z.object({version:z.literal(1),categories:z.array(catSchema),tasks:z.array(taskSchema),occurrences:z.array(occurrenceSchema),goals:z.array(goalSchema),settings:settingsSchema})
 export type Category=z.infer<typeof catSchema>;export type Task=z.infer<typeof taskSchema>;export type Occurrence=z.infer<typeof occurrenceSchema>;export type Goal=z.infer<typeof goalSchema>;export type Settings=z.infer<typeof settingsSchema>;export type Backup=z.infer<typeof schema>
 export const defaults:Settings={name:'',theme:'auto',accent:'#8952f6',heat:'#22c55e',widgets:['progress','heat','categories','today','streak'],rest:[],backupAt:'',backupDays:7,morning:'08:00',evening:'20:00',weekly:'18:00',reviews:{},reminders:false,reasons:defaultReasons}
@@ -45,10 +45,10 @@ export function recurrenceDates(t:Task,until:string,previousCount=0):string[]{
  for(let d=first;d<=last;d=add(d,1)){if(matches(t,d)){result.push(d);if(result.length>=limit)break}}
  return result
 }
-export function occurrence(t:Task,d:string|null):Occurrence{return{id:t.id+':'+(d??'inbox'),taskId:t.id,title:t.title,category:t.category,date:d,time:t.time,recurring:t.repeat!=='none',subs:t.subs.map(text=>({text,done:false})),status:'pending',completed:null}}
+export function occurrence(t:Task,d:string|null):Occurrence{return{id:t.id+':'+(d??'inbox'),taskId:t.id,title:t.title,category:t.category,date:d,time:t.time,recurring:t.repeat!=='none',subs:t.subs.map(text=>({text,done:false})),status:'pending',completed:null,notes:t.notes,link:t.link}}
 export function activeDate(o:Occurrence){return o.date??o.completed??o.justification?.recorded??null}
-export function between(os:Occurrence[],a:string,b:string){return os.filter(o=>{const d=activeDate(o);return d&&d>=a&&d<=b})}
-export function canJustify(o:Occurrence,today=day()){return o.status==='pending'&&(!o.date||o.date<=today)}
+export function between(os:Occurrence[],a:string,b:string){return os.filter(o=>{const d=activeDate(o);return !o.deletedAt&&!o.paused&&d&&d>=a&&d<=b})}
+export function canJustify(o:Occurrence,today=day()){return !o.deletedAt&&!o.paused&&o.status==='pending'&&(!o.date||o.date<=today)}
 export function statusLabel(o:Occurrence){return o.status==='done'?'Concluída':o.status==='cancelled'?'Cancelada':o.justification?'Justificada':'Pendente'}
 function score(os:Occurrence[],cats:Category[]){
  const groups=new Map<string,{total:number,done:number}>()
@@ -57,6 +57,7 @@ function score(os:Occurrence[],cats:Category[]){
  return weight?Math.round(100*sum/weight):null
 }
 export function metrics(os:Occurrence[],cats:Category[],rest:string[]=[]){
+ os=os.filter(o=>!o.deletedAt&&!o.paused)
  const raw=os.filter(o=>o.status!=='cancelled'&&!rest.includes(activeDate(o)??''))
  const eligible=raw.filter(o=>!(o.status==='pending'&&o.justification?.neutral))
  const done=eligible.filter(o=>o.status==='done').length

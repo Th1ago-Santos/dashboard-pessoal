@@ -1,4 +1,10 @@
 # Histórico
+## 1.4.0 — Gerenciamento avançado de tarefas
+- Escopo de edição por ocorrência, próximas ou série; troca de categoria e ícone sem perder a conclusão.
+- Adiamento recorrente, duplicação avulsa, pausa com retomada, notas e links.
+- Seleção em lote, ordenação manual e lixeira restaurável sem expiração.
+- Backup compatível; ocorrências pausadas e excluídas não entram nos indicadores.
+
 ## 1.3.0 — Redesign e personalização
 - Temas AMOLED, grafite, azul e roxo; controles de densidade, fonte, cantos, contraste, superfície e cores.
 - Painel responsivo com bento grid, navegação adaptada ao desktop, resumo semanal por dia, mapa de calor expandido e gráficos de linha/barras.
