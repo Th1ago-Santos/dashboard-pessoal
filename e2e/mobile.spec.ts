@@ -99,6 +99,7 @@ test('personaliza aparência, reorganiza widgets e expande mapa',async({page})=>
  await page.getByLabel('Gráfico de evolução').selectOption('line')
  await page.getByLabel('Indicador de progresso').selectOption('bar')
  await page.getByRole('button',{name:'Mover Mapa de consistência acima'}).click()
+ await expect(page.locator('[data-widget-order]').first()).toHaveAttribute('data-widget-order','heat')
  await page.reload()
  await expect(page.locator('html')).toHaveAttribute('data-theme','amoled')
  await expect(page.locator('html')).toHaveAttribute('data-density','compact')
