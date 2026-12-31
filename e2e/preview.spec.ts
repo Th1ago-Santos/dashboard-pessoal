@@ -15,6 +15,14 @@ test('capturas da versão de revisão com dados fictícios',async({page})=>{
  await expect(group.getByRole('progressbar')).toHaveAttribute('aria-valuenow','1')
  await page.getByRole('button',{name:'Concluir Organizar o dia',exact:true}).click()
  await expect(page.getByRole('button',{name:'Desmarcar Organizar o dia',exact:true})).toBeVisible()
+ await page.getByRole('button',{name:'Ajustes',exact:true}).click()
+ const move=page.getByRole('button',{name:'Mover Tarefas de hoje acima',exact:true})
+ for(let i=0;i<3;i++){
+  if(await move.isEnabled()){const old=await page.locator('[data-widget-order]').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-widget-order')).join(','));await move.click();await expect.poll(()=>page.locator('[data-widget-order]').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-widget-order')).join(','))).not.toBe(old)}
+ }
+ await page.getByRole('button',{name:'Início',exact:true}).click()
+ await expect(page.locator('.dashboard-widget').first()).toHaveClass(/widget-today/)
+ await page.screenshot({path:'test-results/preview/inicio-compacto-393.png',animations:'disabled'})
  await page.getByRole('button',{name:'Tarefas',exact:true}).click()
  await page.screenshot({path:'test-results/preview/tarefas-393.png',fullPage:true,animations:'disabled'})
  await page.getByRole('button',{name:'Início',exact:true}).click()

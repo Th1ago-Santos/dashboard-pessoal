@@ -1,4 +1,9 @@
-import {test,expect} from '@playwright/test'
+import {test,expect,type Page} from '@playwright/test'
+async function taskAction(page:Page,title:string,action:string){
+ const menu=page.getByRole('button',{name:'Ações rápidas de '+title,exact:true}).first()
+ if(await menu.getAttribute('aria-expanded')!=='true')await menu.click()
+ await page.locator('.swipe-actions').getByRole('button',{name:action,exact:true}).first().click()
+}
 test('tarefa, persistência, backup e funcionamento offline',async({page,context})=>{
  await page.goto('/')
  await expect(page.getByRole('heading',{name:'Meu painel'})).toBeVisible()
@@ -48,7 +53,7 @@ test('configura repetição semanal com término após ocorrências e cancela ed
  await page.reload()
  await page.getByRole('button',{name:'Tarefas',exact:true}).click()
  await page.getByRole('button',{name:'Todas',exact:true}).click()
- await page.getByRole('button',{name:'Editar Rotina limitada',exact:true}).first().click()
+ await taskAction(page,'Rotina limitada','Editar Rotina limitada')
  await page.getByRole('button',{name:/3 ocorrências/}).click()
  await expect(page.getByLabel('Quantidade de ocorrências')).toHaveValue('3')
  await expect(page.getByLabel('Horário da repetição')).toHaveValue('18:30')
@@ -62,7 +67,7 @@ test('justifica atividade, preserva registro, justifica dia e edita motivo',asyn
   await page.getByRole('button',{name:'Salvar tarefa'}).click()
  }
  await page.getByRole('button',{name:'Concluir Treinar hoje'}).click()
- await page.getByRole('button',{name:'Justificar Estudar hoje',exact:true}).click()
+ await taskAction(page,'Estudar hoje','Justificar Estudar hoje')
  await page.getByLabel('Observação (opcional)').fill('Plantão inesperado')
  await page.getByRole('button',{name:'Salvar justificativa'}).click()
  await expect(page.getByText('Justificada · Serviço militar · Neutro')).toBeVisible()
@@ -133,7 +138,7 @@ test('troca categoria e ícone, mantém conclusão, lixeira recuperável',async(
  await page.getByRole('button',{name:'Salvar tarefa'}).click()
  await page.getByRole('button',{name:'Concluir Categoria em teste'}).click()
  await expect(page.getByRole('button',{name:'Desmarcar Categoria em teste'})).toBeVisible()
- await page.getByRole('button',{name:'Editar Categoria em teste'}).click()
+ await taskAction(page,'Categoria em teste','Editar Categoria em teste')
  await page.getByLabel('Categoria',{exact:true}).selectOption('corrida')
  await page.getByRole('button',{name:'Salvar tarefa'}).click()
  await page.getByRole('button',{name:'Tarefas',exact:true}).click()
@@ -166,11 +171,11 @@ test('edita impacto individual e mantém conclusão real, bruto e abono distinto
  }
  await page.getByRole('button',{name:'Concluir Tarefa real',exact:true}).click()
  await expect(page.getByRole('button',{name:'Desmarcar Tarefa real',exact:true})).toBeVisible()
- await page.getByRole('button',{name:'Justificar Atividade abonada',exact:true}).click()
+ await taskAction(page,'Atividade abonada','Justificar Atividade abonada')
  await page.getByRole('radio',{name:/Impacto negativo/}).check()
  await page.getByRole('button',{name:'Salvar justificativa'}).click()
  await expect(page.getByText('Justificada · Serviço militar · Negativo',{exact:true})).toBeVisible()
- await page.getByRole('button',{name:'Editar justificativa de Atividade abonada',exact:true}).click()
+ await taskAction(page,'Atividade abonada','Editar justificativa de Atividade abonada')
  await page.getByRole('radio',{name:/Justificado \(abonado\)/}).check()
  await page.getByRole('button',{name:'Salvar justificativa'}).click()
  await expect(page.getByText('Justificada · Serviço militar · Justificado (abonado)',{exact:true})).toBeVisible()
@@ -240,5 +245,64 @@ test('subtarefas independentes, persistência e responsividade',async({page})=>{
    await expect(page.locator('main')).toBeVisible()
    await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true)
   }
+ }
+})
+
+test('dock sem sobreposição, ações compactas e filtros legíveis durante rolagem',async({page})=>{
+ await page.goto('/')
+ await page.getByRole('button',{name:'Nova tarefa',exact:true}).click()
+ await page.getByLabel('Título').fill('Atividade com título que deve quebrar em várias linhas sem deslocar ícones')
+ await page.getByLabel('Subtarefas (uma por linha)').fill('Uma\nDuas\nTrês')
+ await page.getByRole('button',{name:'Salvar tarefa'}).click()
+ const title='Atividade com título que deve quebrar em várias linhas sem deslocar ícones'
+ const line=page.locator('.task-line').filter({hasText:title})
+ const menu=line.getByRole('button',{name:'Ações rápidas de '+title})
+ await expect(menu).toBeVisible()
+ await expect(line.locator('.task-direct-action').first()).toBeHidden()
+ await expect.poll(()=>line.evaluate(el=>{
+  const b=el.querySelector('.check')!.getBoundingClientRect(),c=el.querySelector('.cat-icon')!.getBoundingClientRect(),m=el.querySelector('.task-menu')!.getBoundingClientRect()
+  return Math.abs((b.top+b.bottom-c.top-c.bottom)/2)<2&&Math.abs((b.top+b.bottom-m.top-m.bottom)/2)<2
+ })).toBe(true)
+ await taskAction(page,title,'Editar '+title)
+ await expect(page.getByRole('dialog').getByLabel('Título',{exact:true})).toHaveValue(title)
+ await page.getByRole('dialog').getByRole('button',{name:'Fechar',exact:true}).click()
+ await page.getByRole('button',{name:'Ajustes',exact:true}).click()
+ await page.getByLabel('Tamanho do texto').selectOption('large')
+ await expect(page.locator('html')).toHaveAttribute('data-font','large')
+ await page.getByLabel('Recolher navegação ao rolar').check()
+ await expect.poll(()=>page.evaluate(()=>new Promise<boolean>((resolve,reject)=>{
+  const req=indexedDB.open('dashboard-pessoal')
+  req.onerror=()=>reject(req.error)
+  req.onsuccess=()=>{
+   const db=req.result,tx=db.transaction('state','readonly'),read=tx.objectStore('state').get('main')
+   read.onerror=()=>reject(read.error)
+   read.onsuccess=()=>resolve(read.result?.settings?.appearance?.hideNav===true&&read.result?.settings?.appearance?.font==='large')
+   tx.oncomplete=()=>db.close()
+  }
+ }))).toBe(true)
+ await page.evaluate(()=>{(document.activeElement as HTMLElement)?.blur();window.scrollTo(0,0)})
+ await expect(page.locator('.app')).toHaveAttribute('data-nav-hidden','false')
+ await page.getByRole('button',{name:'Início',exact:true}).click()
+ const separated=()=>page.evaluate(()=>{
+  const f=document.querySelector('.fab')!.getBoundingClientRect(),n=document.querySelector('nav')!.getBoundingClientRect()
+  return f.bottom+7<=n.top&&f.top>=0&&f.right<=innerWidth&&f.bottom<=innerHeight
+ })
+ for(const width of [320,393,430,768]){
+  await page.setViewportSize({width,height:852})
+  await page.evaluate(()=>{(document.activeElement as HTMLElement)?.blur();window.scrollTo(0,0)})
+  await expect(page.locator('.app')).toHaveAttribute('data-scrolled','false')
+  await expect.poll(separated).toBe(true)
+  await page.evaluate(()=>window.scrollTo(0,Math.min(400,document.documentElement.scrollHeight-innerHeight)))
+  await expect(page.locator('.app')).toHaveAttribute('data-nav-hidden','true')
+  await expect.poll(()=>page.locator('nav').evaluate(n=>n.getBoundingClientRect().top>=innerHeight-1)).toBe(true)
+  await expect.poll(separated).toBe(true)
+  await page.evaluate(()=>window.scrollTo(0,0))
+  await expect(page.locator('.app')).toHaveAttribute('data-nav-hidden','false')
+  await expect.poll(separated).toBe(true)
+  await page.getByRole('button',{name:'Tarefas',exact:true}).click()
+  const filter=page.getByRole('button',{name:'Justificativas',exact:true})
+  await expect(filter).toBeVisible()
+  await expect.poll(()=>filter.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true)
+  await page.getByRole('button',{name:'Início',exact:true}).click()
  }
 })

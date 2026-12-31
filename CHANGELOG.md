@@ -1,4 +1,10 @@
 # Histórico
+## 1.4.3 — Refinamento visual mobile
+- Barra inferior e botão flutuante em um único dock responsivo, sem sobreposição durante a rolagem.
+- Tarefas mais compactas; ações agrupadas no menu em telas pequenas, sem perder edição ou justificativa.
+- Ícones, subtarefas, contraste e filtros adaptados, mantendo áreas de toque de 44 px.
+- Sem alterações no esquema IndexedDB.
+
 ## 1.4.2 — Revisão de UI/UX e subtarefas
 - Conclusão individual persistente, progresso e conclusão automática da tarefa principal.
 - Ajustes responsivos nos cartões, formulários, filtros, calendário e navegação.

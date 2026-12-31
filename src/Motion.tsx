@@ -23,8 +23,14 @@ export function useMotion(appearance:Appearance|undefined,page:string){
  const effective=a.motion==='off'||reduced?'off':a.motion??'soft'
  useEffect(()=>{const q=window.matchMedia('(prefers-reduced-motion: reduce)');const f=()=>setReduced(q.matches);q.addEventListener('change',f);return()=>q.removeEventListener('change',f)},[])
  useEffect(()=>{const root=document.documentElement;root.dataset.motion=effective;root.dataset.pageMotion=String(a.pageMotion);root.dataset.chartMotion=String(a.chartMotion);root.dataset.pullRefresh=String(a.pullRefresh);return()=>{delete root.dataset.motion;delete root.dataset.pageMotion;delete root.dataset.chartMotion;delete root.dataset.pullRefresh}},[effective,a.pageMotion,a.chartMotion,a.pullRefresh])
- useEffect(()=>{let prev=window.scrollY,frame=0;setScrolled(prev>80);setNavHidden(false)
-  const check=()=>{frame=0;const y=Math.max(0,window.scrollY),delta=y-prev;setScrolled(y>80);if(y<80||delta< -8)setNavHidden(false);else if(delta>8&&y>150&&a.hideNav)setNavHidden(true);prev=y}
+ useEffect(()=>{let pivot=Math.max(0,window.scrollY),frame=0,hidden=false;setScrolled(pivot>80);setNavHidden(false)
+  // Accumulate actual direction changes; ignore minor scroll anchoring when the header shrinks.
+  const check=()=>{frame=0;const y=Math.max(0,window.scrollY);setScrolled(y>80)
+   if(y<=80||!a.hideNav){hidden=false;pivot=y}
+   else if(hidden){pivot=Math.max(pivot,y);if(pivot-y>=36){hidden=false;pivot=y}}
+   else{pivot=Math.min(pivot,y);if(y>150&&y-pivot>=36){hidden=true;pivot=y}}
+   setNavHidden(hidden)
+  }
   const handler=()=>{if(!frame)frame=requestAnimationFrame(check)}
   window.addEventListener('scroll',handler,{passive:true});return()=>{window.removeEventListener('scroll',handler);cancelAnimationFrame(frame)}
  },[page,a.hideNav])

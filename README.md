@@ -1,4 +1,4 @@
-# Dashboard Pessoal • 1.4.2
+# Dashboard Pessoal • 1.4.3
 
 PWA de uso pessoal, em português, mobile-first. Nenhum login, servidor ou rastreamento. IndexedDB (Dexie) armazena tarefas e configurações no navegador. O código não inclui dados pessoais nem segredos.
 
