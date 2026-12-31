@@ -2,8 +2,16 @@ import {useEffect,useRef,useState,type TouchEvent} from 'react'
 import {type Appearance,type Settings,defaultAppearance} from './model'
 
 export function MotionSettings({settings,patch}:{settings:Settings,patch:(p:Partial<Settings>)=>Promise<void>}){
- const a={...defaultAppearance,...settings.appearance}
- const set=(p:Partial<Appearance>)=>void patch({appearance:{...a,...p}})
+ const [a,setAppearance]=useState<Appearance>(()=>({...defaultAppearance,...settings.appearance}))
+ const pending=useRef(0)
+ const latest=useRef(a)
+ const persisted=useRef(settings.appearance)
+ persisted.current=settings.appearance
+ useEffect(()=>{if(!pending.current){const next={...defaultAppearance,...settings.appearance};latest.current=next;setAppearance(next)}},[settings.appearance])
+ const set=(p:Partial<Appearance>)=>{
+  const next={...latest.current,...p};latest.current=next;setAppearance(next);pending.current++
+  void patch({appearance:next}).catch(()=>{if(pending.current===1){const previous={...defaultAppearance,...persisted.current};latest.current=previous;setAppearance(previous)}}).finally(()=>{pending.current--})
+ }
  const options:[keyof Appearance,string][]=[['pageMotion','Transições entre páginas'],['scrollMotion','Animações na rolagem'],['chartMotion','Gráficos animados'],['swipe','Gestos de deslize e toque prolongado'],['haptics','Feedback tátil'],['hideNav','Recolher navegação ao rolar'],['pullRefresh','Puxar para atualizar']]
  return <><label>Intensidade das animações<select aria-label="Intensidade das animações" value={a.motion} onChange={e=>set({motion:e.target.value as Appearance['motion']})}><option value="off">Desativada</option><option value="soft">Suave</option><option value="normal">Normal</option></select></label>{options.map(([key,label])=><label key={key} className="inline"><input type="checkbox" checked={!!a[key]} onChange={e=>set({[key]:e.target.checked})}/>{label}</label>)}<small>Deslize para a direita para concluir uma pendência; para a esquerda, abra as ações. Segure o texto da tarefa na lista para selecioná-la. Puxe para baixo a partir do topo para recarregar os dados locais. A preferência de movimento reduzido do sistema é respeitada.</small></>
 }
