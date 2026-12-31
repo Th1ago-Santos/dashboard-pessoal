@@ -1,4 +1,9 @@
 # Histórico
+## 1.4.1 — Fluidez e justificativas
+- Animações, gestos de deslize, toque prolongado, rolagem, atualização local e controles de movimento.
+- Impacto individual neutro, negativo ou abonado, com motivo editável, histórico filtrável e preservação de backups.
+- Abonos afetam o indicador ajustado sem contar como conclusão real ou meta.
+
 ## 1.4.0 — Gerenciamento avançado de tarefas
 - Escopo de edição por ocorrência, próximas ou série; troca de categoria e ícone sem perder a conclusão.
 - Adiamento recorrente, duplicação avulsa, pausa com retomada, notas e links.
