@@ -1,4 +1,9 @@
 # Histórico
+## 1.4.2 — Revisão de UI/UX e subtarefas
+- Conclusão individual persistente, progresso e conclusão automática da tarefa principal.
+- Ajustes responsivos nos cartões, formulários, filtros, calendário e navegação.
+- Versão em revisão visual, sem publicação automática na branch de desenvolvimento.
+
 ## 1.4.1 — Fluidez e justificativas
 - Animações, gestos de deslize, toque prolongado, rolagem, atualização local e controles de movimento.
 - Impacto individual neutro, negativo ou abonado, com motivo editável, histórico filtrável e preservação de backups.
