@@ -20,6 +20,28 @@ export function materialize(s:Backup,until=add(day(),40)){
 }
 // The original scheduled slot remains stable when an occurrence is moved.
 export const slot=(o:Occurrence)=>o.scheduled??o.date
+function syncCompletion(o:Occurrence,today:string){
+ if(!o.subs.length||o.status==='cancelled')return
+ const done=o.subs.every(sub=>sub.done)
+ o.status=done?'done':'pending'
+ o.completed=done?(o.completed??today):null
+ if(done)delete o.justification
+}
+
+function editSubtasks(o:Occurrence,texts:string[],today:string,previous=o.subs){
+ // Match each duplicate once. With the same line count, unmatched lines are renames.
+ const remaining=[...previous]
+ const matches=texts.map(text=>{
+  const i=remaining.findIndex(sub=>sub.text===text)
+  return i<0?undefined:remaining.splice(i,1)[0]
+ })
+ o.subs=texts.map((text,i)=>{
+  const old=matches[i]??(texts.length===previous.length?remaining.shift():undefined)
+  return {text,done:old?.done??false}
+ })
+ syncCompletion(o,today)
+}
+
 export function saveTask(s:Backup,t:Task,today=day(),cutoff=today){
  const previous=s.tasks.find(x=>x.id===t.id)
  const prior=new Map(s.occurrences.filter(o=>o.taskId===t.id).map(o=>[o.id,o]))
@@ -27,9 +49,8 @@ export function saveTask(s:Backup,t:Task,today=day(),cutoff=today){
   const o=s.occurrences.find(o=>o.taskId===t.id&&!o.deletedAt)
   s.tasks=s.tasks.map(x=>x.id===t.id?{...t,effective:today}:x)
   if(o){
-   const remaining=[...o.subs]
    o.title=t.title;o.category=t.category;o.time=t.time;o.notes=t.notes;o.link=t.link
-   o.subs=t.subs.map(text=>{const i=remaining.findIndex(x=>x.text===text);return {text,done:o.status==='done'||(i>=0&&remaining.splice(i,1)[0].done)}})
+   editSubtasks(o,t.subs,today)
    if(o.date!==t.start){o.date=t.start;o.id=t.id+':'+(t.start??'inbox')}
   }
   materialize(s);return
@@ -43,7 +64,7 @@ export function saveTask(s:Backup,t:Task,today=day(),cutoff=today){
  materialize(s)
  // Preserve partially checked subtasks when a pending occurrence is regenerated.
  for(const o of s.occurrences){const old=prior.get(o.id);if(!old||old===o||o.status!=='pending')continue
-  const remaining=[...old.subs];o.subs=o.subs.map(sub=>{const i=remaining.findIndex(x=>x.text===sub.text);return {...sub,done:i>=0&&remaining.splice(i,1)[0].done}})
+  editSubtasks(o,t.subs,today,old.subs)
  }
 }
 export function archiveTask(s:Backup,id:string,today=day()){
@@ -69,7 +90,7 @@ export function editOccurrence(s:Backup,id:string,t:Task){
  const o=s.occurrences.find(o=>o.id===id)
  if(!o||o.deletedAt||o.paused||!o.recurring)return false
  o.title=t.title;o.category=t.category;o.time=t.time;o.notes=t.notes;o.link=t.link
- const remaining=[...o.subs];o.subs=t.subs.map(text=>{const i=remaining.findIndex(x=>x.text===text);return {text,done:o.status==='done'||(i>=0&&remaining.splice(i,1)[0].done)}})
+ editSubtasks(o,t.subs,day())
  o.override=true;return true
 }
 export function duplicateOccurrence(s:Backup,id:string,today=day()){
@@ -103,13 +124,47 @@ export function toggleSubtask(s:Backup,id:string,index:number,today=day()){
  const o=s.occurrences.find(x=>x.id===id)
  if(!o||o.deletedAt||o.paused||o.status==='cancelled'||(o.date!==null&&o.date>today)||!Number.isInteger(index)||!o.subs[index])return false
  o.subs[index].done=!o.subs[index].done
- const done=o.subs.every(sub=>sub.done)
- o.status=done?'done':'pending'
- o.completed=done?today:null
- if(done)delete o.justification
+ syncCompletion(o,today)
  return true
 }
-export async function restore(raw:unknown){const s=schema.parse(raw);if(new Set(s.occurrences.map(o=>o.id)).size!==s.occurrences.length||new Set(s.tasks.map(t=>t.id)).size!==s.tasks.length||new Set(s.categories.map(c=>c.id)).size!==s.categories.length)throw Error('Backup contém identificadores duplicados');await db.state.put({...s,id:'main'})}
+function uniqueIds(records:{id:string}[]){
+ const ids=new Set(records.map(x=>x.id))
+ if(ids.size!==records.length||ids.has(''))throw Error('Identificador vazio ou duplicado')
+ return ids
+}
+
+function validateBackup(raw:unknown){
+ const s=schema.parse(raw)
+ const categories=uniqueIds(s.categories),tasks=uniqueIds(s.tasks)
+ uniqueIds(s.goals)
+ uniqueIds(s.occurrences)
+ if(s.tasks.some(t=>!categories.has(t.category))||
+    s.goals.some(g=>g.category!==''&&!categories.has(g.category)))throw Error('Categoria inexistente')
+ for(const o of s.occurrences){
+  // Historical snapshots need not match the current template or reason list.
+  if(!tasks.has(o.taskId)||!categories.has(o.category))throw Error('Ocorrência sem tarefa ou categoria')
+  if(o.status!=='cancelled'&&o.subs.length&&o.subs.every(x=>x.done)!==(o.status==='done'))
+   throw Error('Subtarefas incompatíveis com a conclusão')
+ }
+ return s
+}
+
+export async function restore(raw:unknown,approve?:(snapshot:string)=>boolean){
+ const s=validateBackup(raw)
+ let expected:string|undefined
+ if(approve){
+  const current=await db.state.get('main')
+  if(!current)throw Error('Dados locais indisponíveis')
+  expected=JSON.stringify(current)
+  if(!approve(expected))return false
+ }
+ await db.transaction('rw',db.state,async()=>{
+  if(expected!==undefined&&JSON.stringify(await db.state.get('main'))!==expected)
+   throw Error('Dados alterados durante a restauração')
+  await db.state.put({...s,id:'main'})
+ })
+ return true
+}
 
 // Snapshot the label and metric treatment so editing a reason does not rewrite history.
 export function justify(s:Backup,ids:string[],reason:Reason,note:string,today=day(),replace=false){

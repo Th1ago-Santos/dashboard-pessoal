@@ -33,7 +33,7 @@ it('preserva justificativa em edição e arquivamento de série, mas limpa ao co
 })
 it('backup anterior sem motivos e backup novo com justificativa são restaurados',async()=>{
  const legacy=blank();delete legacy.settings.reasons;await restore(legacy);expect((await db.state.get('main'))?.settings.reasons).toBeUndefined()
- const s=blank();const d=add(day(),-1);s.occurrences=[occurrence(routine,d)];justify(s,[s.occurrences[0].id],defaultReasons[0],'plantão')
+ const s=blank();const d=add(day(),-1);s.tasks=[routine];s.occurrences=[occurrence(routine,d)];justify(s,[s.occurrences[0].id],defaultReasons[0],'plantão')
  await restore(s);expect((await db.state.get('main'))?.occurrences[0].justification).toEqual(s.occurrences[0].justification)
 })
 
@@ -102,6 +102,7 @@ it('backup preserva lixeira, exceções e notas',async()=>{
 
 it('altera uma justificativa sem modificar registros vizinhos ou motivo padrão e mantém no backup',async()=>{
  const s=blank(),d=day(),t={...routine,start:d,effective:d}
+ s.tasks=[t,{...t,id:'other'}]
  s.occurrences=[occurrence(t,d),occurrence({...t,id:'other'},d)]
  const [a,b]=s.occurrences;justify(s,[a.id,b.id],defaultReasons[0],'Original',d)
  justify(s,[a.id],{...defaultReasons[0],neutral:false,impact:'excused'},'Abonada',d,true)
@@ -147,4 +148,95 @@ describe('subtarefas individuais',()=>{
   expect(toggleSubtask(s,o.id,0,d)).toBe(true);expect(o.justification).toBeDefined()
   expect(toggleSubtask(s,o.id,1,d)).toBe(true);expect(o.justification).toBeUndefined()
  })
+})
+
+describe('edição e integridade 1.4.4',()=>{
+ const d=day()
+ const task={...routine,start:d,effective:d,subs:['A','B']}
+ it.each(['única','ocorrência','série'])('recalcula ao remover a pendente (%s)',mode=>{
+  const s=blank(),t:Task={...task,repeat:mode==='única'?'none':'daily'}
+  saveTask(s,t)
+  const id=s.occurrences[0].id,next={...t,subs:['A']}
+  toggleSubtask(s,id,0)
+  if(mode==='ocorrência')editOccurrence(s,id,next)
+  else saveTask(s,next)
+  expect(s.occurrences.find(o=>o.id===id)).toMatchObject({status:'done',completed:d,subs:[{text:'A',done:true}]})
+  expect(s.occurrences.slice(1).every(o=>o.status==='pending'&&o.subs.every(x=>!x.done))).toBe(true)
+ })
+ it('preserva data ao renomear e reabre ao incluir uma nova subtarefa',()=>{
+  const s=blank(),t:Task={...task,repeat:'none'}
+  saveTask(s,t)
+  const o=s.occurrences[0]
+  toggle(s,o.id)
+  const yesterday=add(d,-1)
+  o.completed=yesterday
+  saveTask(s,{...t,subs:['C','B']})
+  expect(o.completed).toBe(yesterday)
+  saveTask(s,{...t,subs:['C','B','D']})
+  expect(o.subs.map(x=>x.done)).toEqual([true,true,false])
+  expect(o).toMatchObject({status:'pending',completed:null})
+ })
+ it.each(['meta duplicada','órfã','categoria da meta','categoria da tarefa','categoria da ocorrência','pendente completa','concluída parcial'])('rejeita %s sem substituir dados',async problem=>{
+  await change(x=>{x.settings.name='Preservar'})
+  const before=await db.state.get('main')
+  const s=blank(),o=occurrence(task,d)
+  s.tasks=[{...task}]
+  s.occurrences=[o]
+  const goal={id:'g',title:'Meta',category:'',start:d,end:d,target:1}
+  s.goals=[goal]
+  if(problem==='meta duplicada')s.goals.push({...goal})
+  if(problem==='órfã')o.taskId='ausente'
+  if(problem==='categoria da meta')goal.category='ausente'
+  if(problem==='categoria da tarefa')s.tasks[0].category='ausente'
+  if(problem==='categoria da ocorrência')o.category='ausente'
+  if(problem==='pendente completa')o.subs.forEach(x=>x.done=true)
+  if(problem==='concluída parcial'){o.status='done';o.completed=d}
+  await expect(restore(s)).rejects.toThrow()
+  expect(await db.state.get('main')).toEqual(before)
+ })
+})
+
+it('mantém referências históricas de uma série arquivada e de motivo removido',async()=>{
+ const s=blank(),d=add(day(),-3)
+ s.tasks=[{...routine,archived:true,category:'corrida',subs:['Atual']}]
+ const o=occurrence({...routine,subs:['Antiga']},d)
+ s.occurrences=[o]
+ justify(s,[o.id],defaultReasons[0],'Registro histórico')
+ s.settings.reasons=[]
+ s.settings.taskOrder=['item-antigo',o.id]
+ await restore(s)
+ expect((await db.state.get('main'))?.occurrences).toEqual([o])
+})
+
+it('interrompe a restauração se outra aba gravou depois da cópia',async()=>{
+ await change(s=>{s.settings.name='Antes'})
+ await expect(restore(blank(),snapshot=>{
+  expect(JSON.parse(snapshot).settings.name).toBe('Antes')
+  void change(s=>{s.settings.name='Mais recente'})
+  return true
+ })).rejects.toThrow('Dados alterados')
+ expect((await db.state.get('main'))?.settings.name).toBe('Mais recente')
+})
+
+it('preserva marcações de textos repetidos e renomeados em edição parcial',()=>{
+ const s=blank(),d=day(),t:Task={...routine,repeat:'none',start:d,subs:['A','A','B']}
+ saveTask(s,t)
+ const o=s.occurrences[0]
+ toggleSubtask(s,o.id,0)
+ toggleSubtask(s,o.id,2)
+ saveTask(s,{...t,subs:['Renomeada','A','A']})
+ expect(o.subs.map(x=>x.done)).toEqual([true,true,false])
+ expect(o.status).toBe('pending')
+ saveTask(s,{...t,subs:[]})
+ expect(o.status).toBe('pending')
+})
+
+it('cancelar após obter a cópia não grava o backup',async()=>{
+ await change(s=>{s.settings.name='Original'})
+ const before=await db.state.get('main')
+ expect(await restore(blank(),snapshot=>{
+  expect(JSON.parse(snapshot)).toEqual(before)
+  return false
+ })).toBe(false)
+ expect(await db.state.get('main')).toEqual(before)
 })
