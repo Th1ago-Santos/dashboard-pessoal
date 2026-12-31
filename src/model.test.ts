@@ -62,3 +62,15 @@ it('abono respeita pesos das categorias e não vira conclusão real',()=>{
  const cats=initialCategories.map(c=>c.id==='estudo'?{...c,weight:3}:c)
  expect(metrics([a,b],cats)).toMatchObject({pct:75,rawPct:0,done:0,excused:1})
 })
+
+it('mapa bruto respeita pesos, descanso, dias vazios e abono sem mudar a sequência',()=>{
+ const d='2026-12-28',a=occurrence(t,d),b=occurrence({...t,id:'b',category:'corrida'},d)
+ a.status='done'
+ b.justification={reasonId:'r',reason:'Serviço',neutral:false,impact:'excused',note:'',recorded:d}
+ const cats=initialCategories.map(c=>c.id==='estudo'?{...c,weight:3}:c)
+ expect(metrics([],cats).rawPct).toBeNull()
+ expect(metrics([a,b],cats,[d]).rawPct).toBeNull()
+ expect(metrics([b],cats)).toMatchObject({rawPct:0,pct:100})
+ expect(metrics([a,b],cats)).toMatchObject({rawPct:75,pct:100})
+ expect(consistency([a,b],cats,[],d).current).toBe(1)
+})
