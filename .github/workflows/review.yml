@@ -1,7 +1,7 @@
 name: Validar prévia UI/UX
 on:
   push:
-    branches: [ui-ux-v1.4.2]
+    branches: [ui-ux-v1.4.3]
 permissions:
   contents: read
 jobs:
