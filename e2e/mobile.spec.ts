@@ -208,3 +208,37 @@ test('personaliza movimento, persistência e acessibilidade',async({page})=>{
  await page.emulateMedia({reducedMotion:'reduce'})
  await expect(page.locator('html')).toHaveAttribute('data-motion','off')
 })
+
+test('subtarefas independentes, persistência e responsividade',async({page})=>{
+ await page.goto('/')
+ await page.getByRole('button',{name:'Nova tarefa',exact:true}).click()
+ await page.getByLabel('Título').fill('Rotina de revisão')
+ await page.getByLabel('Subtarefas (uma por linha)').fill('1L\n1L\nRevisar o conteúdo de Direito Processual Penal e resolver questões da matéria estudada.')
+ await page.getByRole('button',{name:'Salvar tarefa'}).click()
+ const group=page.getByRole('group',{name:'Subtarefas de Rotina de revisão'})
+ const subs=group.getByRole('checkbox')
+ await expect(subs).toHaveCount(3)
+ await subs.nth(0).click()
+ await expect(subs.nth(0)).toHaveAttribute('aria-checked','true')
+ await expect(group.getByRole('progressbar')).toHaveAttribute('aria-valuenow','1')
+ await subs.nth(1).click()
+ await expect(group.getByRole('progressbar')).toHaveAttribute('aria-valuenow','2')
+ await expect(page.getByRole('button',{name:'Concluir Rotina de revisão',exact:true})).toBeVisible()
+ await page.reload()
+ await expect(group.getByRole('progressbar')).toHaveAttribute('aria-valuenow','2')
+ await subs.nth(2).click()
+ await expect(page.getByRole('button',{name:'Desmarcar Rotina de revisão',exact:true})).toBeVisible()
+ await subs.nth(0).click()
+ await expect(page.getByRole('button',{name:'Concluir Rotina de revisão',exact:true})).toBeVisible()
+ await expect(group.getByRole('progressbar')).toHaveAttribute('aria-valuenow','2')
+ await page.getByRole('button',{name:'Concluir Rotina de revisão',exact:true}).click()
+ await expect(group.getByRole('progressbar')).toHaveAttribute('aria-valuenow','3')
+ for(const width of [320,393,768,1280]){
+  await page.setViewportSize({width,height:852})
+  for(const name of ['Início','Tarefas','Metas','Estatísticas','Ajustes']){
+   await page.getByRole('button',{name,exact:true}).click()
+   await expect(page.locator('main')).toBeVisible()
+   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true)
+  }
+ }
+})
