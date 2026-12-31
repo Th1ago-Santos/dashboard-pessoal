@@ -264,11 +264,13 @@ test('dock sem sobreposição, ações compactas e filtros legíveis durante rol
   return Math.abs((b.top+b.bottom-c.top-c.bottom)/2)<2&&Math.abs((b.top+b.bottom-m.top-m.bottom)/2)<2
  })).toBe(true)
  await taskAction(page,title,'Editar '+title)
- await expect(page.getByLabel('Título')).toHaveValue(title)
+ await expect(page.getByRole('dialog').getByLabel('Título',{exact:true})).toHaveValue(title)
  await page.getByRole('dialog').getByRole('button',{name:'Fechar',exact:true}).click()
  await page.getByRole('button',{name:'Ajustes',exact:true}).click()
  await page.getByLabel('Recolher navegação ao rolar').check()
  await page.getByLabel('Tamanho do texto').selectOption('large')
+ await page.evaluate(()=>{(document.activeElement as HTMLElement)?.blur();window.scrollTo(0,0)})
+ await expect(page.locator('.app')).toHaveAttribute('data-nav-hidden','false')
  await page.getByRole('button',{name:'Início',exact:true}).click()
  const separated=()=>page.evaluate(()=>{
   const f=document.querySelector('.fab')!.getBoundingClientRect(),n=document.querySelector('nav')!.getBoundingClientRect()
