@@ -267,8 +267,19 @@ test('dock sem sobreposição, ações compactas e filtros legíveis durante rol
  await expect(page.getByRole('dialog').getByLabel('Título',{exact:true})).toHaveValue(title)
  await page.getByRole('dialog').getByRole('button',{name:'Fechar',exact:true}).click()
  await page.getByRole('button',{name:'Ajustes',exact:true}).click()
- await page.getByLabel('Recolher navegação ao rolar').check()
  await page.getByLabel('Tamanho do texto').selectOption('large')
+ await expect(page.locator('html')).toHaveAttribute('data-font','large')
+ await page.getByLabel('Recolher navegação ao rolar').check()
+ await expect.poll(()=>page.evaluate(()=>new Promise<boolean>((resolve,reject)=>{
+  const req=indexedDB.open('dashboard-pessoal')
+  req.onerror=()=>reject(req.error)
+  req.onsuccess=()=>{
+   const db=req.result,tx=db.transaction('state','readonly'),read=tx.objectStore('state').get('main')
+   read.onerror=()=>reject(read.error)
+   read.onsuccess=()=>resolve(read.result?.settings?.appearance?.hideNav===true&&read.result?.settings?.appearance?.font==='large')
+   tx.oncomplete=()=>db.close()
+  }
+ }))).toBe(true)
  await page.evaluate(()=>{(document.activeElement as HTMLElement)?.blur();window.scrollTo(0,0)})
  await expect(page.locator('.app')).toHaveAttribute('data-nav-hidden','false')
  await page.getByRole('button',{name:'Início',exact:true}).click()
@@ -279,9 +290,11 @@ test('dock sem sobreposição, ações compactas e filtros legíveis durante rol
  for(const width of [320,393,430,768]){
   await page.setViewportSize({width,height:852})
   await page.evaluate(()=>{(document.activeElement as HTMLElement)?.blur();window.scrollTo(0,0)})
+  await expect(page.locator('.app')).toHaveAttribute('data-scrolled','false')
   await expect.poll(separated).toBe(true)
   await page.evaluate(()=>window.scrollTo(0,Math.min(400,document.documentElement.scrollHeight-innerHeight)))
   await expect(page.locator('.app')).toHaveAttribute('data-nav-hidden','true')
+  await expect.poll(()=>page.locator('nav').evaluate(n=>n.getBoundingClientRect().top>=innerHeight-1)).toBe(true)
   await expect.poll(separated).toBe(true)
   await page.evaluate(()=>window.scrollTo(0,0))
   await expect(page.locator('.app')).toHaveAttribute('data-nav-hidden','false')
