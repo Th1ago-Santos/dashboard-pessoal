@@ -1,4 +1,4 @@
-# Dashboard Pessoal • 1.4.0
+# Dashboard Pessoal • 1.4.1
 
 PWA de uso pessoal, em português, mobile-first. Nenhum login, servidor ou rastreamento. IndexedDB (Dexie) armazena tarefas e configurações no navegador. O código não inclui dados pessoais nem segredos.
 
@@ -53,3 +53,10 @@ Em Ajustes, escolha entre Sistema, AMOLED Black, Grafite, Midnight Blue, Deep Pu
 - Pause uma série até uma data na edição e retome pela lista de tarefas. Slots pausados são neutros e contam para o limite de repetições.
 - Selecione atividades para concluir pendências elegíveis, justificar ou enviar à lixeira. Restaure em Tarefas → Lixeira; não há remoção automática. Restauração da série reativa sua programação.
 - Notas e links HTTP/HTTPS são opcionais. Todos os dados continuam locais; o backup JSON inclui os novos campos e aceita backups antigos.
+
+### Fluidez e justificativas (1.4.1)
+
+- Ajustes → Animações e gestos: intensidade, transições, revelação na rolagem, gráficos, gestos, feedback tátil, recolhimento da navegação e puxar para atualizar dados locais. Preferência de movimento reduzido do sistema desativa animações. Sem dependência de animação adicional.
+- Deslize o texto da tarefa para a esquerda para ações; para a direita, conclua uma pendência sem justificativa. Toque prolongado no texto da tarefa em Tarefas inicia a seleção; setas de ordenação e botões continuam disponíveis.
+- Motivo e impacto podem ser alterados separadamente por ocorrência. Neutro exclui do ajuste; negativo contabiliza a falta; justificado (abonado) vale como crédito apenas no percentual ajustado, nunca como conclusão real ou meta. O bruto considera somente conclusões reais. Pesos das categorias e descanso mantidos.
+- Motivos padrão podem ser editados em Ajustes sem reescrever justificativas anteriores. Backup JSON mantém registros legados e novos.

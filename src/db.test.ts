@@ -99,3 +99,16 @@ it('backup preserva lixeira, exceções e notas',async()=>{
  s.tasks=[t];materialize(s);trashOccurrence(s,t.id+':'+d);await restore(s)
  expect((await db.state.get('main'))?.occurrences[0]).toMatchObject({deletedAt:d,notes:'Nota',link:'https://example.com'})
 })
+
+it('altera uma justificativa sem modificar registros vizinhos ou motivo padrão e mantém no backup',async()=>{
+ const s=blank(),d=day(),t={...routine,start:d,effective:d}
+ s.occurrences=[occurrence(t,d),occurrence({...t,id:'other'},d)]
+ const [a,b]=s.occurrences;justify(s,[a.id,b.id],defaultReasons[0],'Original',d)
+ justify(s,[a.id],{...defaultReasons[0],neutral:false,impact:'excused'},'Abonada',d,true)
+ expect(a.justification).toMatchObject({neutral:false,impact:'excused',recorded:d,note:'Abonada'})
+ expect(b.justification?.neutral).toBe(true);expect(s.settings.reasons?.[0].neutral).toBe(true)
+ s.settings.appearance={...defaultAppearance,motion:'off',hideNav:true,swipe:false}
+ await restore(s);const recovered=await db.state.get('main')
+ expect(recovered?.occurrences[0].justification?.impact).toBe('excused')
+ expect(recovered?.settings.appearance).toMatchObject({motion:'off',hideNav:true,swipe:false})
+})

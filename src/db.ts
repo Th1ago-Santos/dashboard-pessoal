@@ -1,5 +1,5 @@
 import Dexie,{type EntityTable} from 'dexie'
-import {type Backup,type Task,type Occurrence,type Reason,canJustify,day,add,recurrenceDates,occurrence,defaults,initialCategories,schema,uid} from './model'
+import {type Backup,type Task,type Occurrence,type Reason,canJustify,day,add,recurrenceDates,occurrence,defaults,initialCategories,schema,uid,impactOf} from './model'
 export const db=new Dexie('dashboard-pessoal') as Dexie & {state:EntityTable<Backup&{id:string},'id'>}
 db.version(1).stores({state:'id'})
 export const blank=():Backup=>({version:1,categories:structuredClone(initialCategories),tasks:[],occurrences:[],goals:[],settings:structuredClone(defaults)})
@@ -103,7 +103,7 @@ export async function restore(raw:unknown){const s=schema.parse(raw);if(new Set(
 // Snapshot the label and metric treatment so editing a reason does not rewrite history.
 export function justify(s:Backup,ids:string[],reason:Reason,note:string,today=day(),replace=false){
  const wanted=new Set(ids);let count=0
- for(const o of s.occurrences){if(wanted.has(o.id)&&canJustify(o,today)&&(replace||!o.justification)){o.justification={reasonId:reason.id,reason:reason.name,neutral:reason.neutral,note:note.trim().slice(0,2000),recorded:o.justification?.recorded??today};count++}}
+ for(const o of s.occurrences){if(wanted.has(o.id)&&canJustify(o,today)&&(replace||!o.justification)){o.justification={reasonId:reason.id,reason:reason.name,neutral:impactOf(reason)==='neutral',...(reason.impact?{impact:reason.impact}:{}),note:note.trim().slice(0,2000),recorded:o.justification?.recorded??today};count++}}
  return count
 }
 export function removeJustification(s:Backup,id:string){const o=s.occurrences.find(o=>o.id===id);if(o)delete o.justification}

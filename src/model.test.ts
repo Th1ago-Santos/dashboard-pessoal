@@ -41,3 +41,24 @@ describe('justificativas de produtividade',()=>{
   expect(goalProgress({id:'g',title:'Meta',category:'estudo',start:'2026-12-28',end:'2026-12-30',target:3},[a,b,c])).toBe(2)
  })
 })
+
+it('três classificações distinguem bruto, ajustado, conclusão real e metas',()=>{
+ const date='2026-12-28'
+ const os=Array.from({length:5},(_,i)=>occurrence({...t,id:'impact-'+i},date))
+ os.slice(0,3).forEach(o=>o.status='done')
+ const j={reasonId:'service',reason:'Serviço',note:'',recorded:date,neutral:true}
+ os[4].justification=j
+ expect(metrics(os,initialCategories)).toMatchObject({pct:75,rawPct:60,done:3,neutral:1,excused:0})
+ os[4].justification={...j,neutral:false,impact:'negative'}
+ expect(metrics(os,initialCategories)).toMatchObject({pct:60,rawPct:60,done:3,neutral:0,excused:0})
+ os[4].justification={...j,neutral:false,impact:'excused'}
+ expect(metrics(os,initialCategories)).toMatchObject({pct:80,rawPct:60,done:3,neutral:0,excused:1})
+ expect(goalProgress({id:'g',title:'Meta',category:'estudo',start:date,end:date,target:5},os)).toBe(3)
+ expect(metrics(os,initialCategories,[date]).pct).toBeNull()
+})
+it('abono respeita pesos das categorias e não vira conclusão real',()=>{
+ const a=occurrence(t,'2026-12-28'),b=occurrence({...t,id:'b',category:'corrida'},'2026-12-28')
+ a.justification={reasonId:'r',reason:'Serviço',neutral:false,impact:'excused',note:'',recorded:'2026-12-28'}
+ const cats=initialCategories.map(c=>c.id==='estudo'?{...c,weight:3}:c)
+ expect(metrics([a,b],cats)).toMatchObject({pct:75,rawPct:0,done:0,excused:1})
+})
