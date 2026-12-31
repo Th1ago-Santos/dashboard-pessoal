@@ -1,4 +1,4 @@
-# Dashboard Pessoal • 1.4.3
+# Dashboard Pessoal • 1.4.4
 
 PWA de uso pessoal, em português, mobile-first. Nenhum login, servidor ou rastreamento. IndexedDB (Dexie) armazena tarefas e configurações no navegador. O código não inclui dados pessoais nem segredos.
 
@@ -60,3 +60,13 @@ Em Ajustes, escolha entre Sistema, AMOLED Black, Grafite, Midnight Blue, Deep Pu
 - Deslize o texto da tarefa para a esquerda para ações; para a direita, conclua uma pendência sem justificativa. Toque prolongado no texto da tarefa em Tarefas inicia a seleção; setas de ordenação e botões continuam disponíveis.
 - Motivo e impacto podem ser alterados separadamente por ocorrência. Neutro exclui do ajuste; negativo contabiliza a falta; justificado (abonado) vale como crédito apenas no percentual ajustado, nunca como conclusão real ou meta. O bruto considera somente conclusões reais. Pesos das categorias e descanso mantidos.
 - Motivos padrão podem ser editados em Ajustes sem reescrever justificativas anteriores. Backup JSON mantém registros legados e novos.
+
+### Estabilidade e integridade (1.4.4)
+
+- A edição recalcula a conclusão a partir das subtarefas restantes. Adicionar uma linha nova desmarcada reabre a tarefa. Ao remover todas as linhas, a tarefa mantém seu estado manual.
+- A correspondência usa o texto e a ordem das repetições. Com a mesma quantidade de linhas, as linhas sem correspondência são tratadas como renomeadas, na ordem. Se mudar a quantidade e renomear ao mesmo tempo, confira as marcações após salvar.
+- O mapa usa a conclusão real ponderada por categoria. Abonos só dão crédito no ajustado. Dias sem tarefas elegíveis e folgas ficam neutros. A sequência continua usando o ajustado.
+- Para excluir uma categoria, confirme a ação. Categorias vinculadas a tarefas, ocorrências ou metas só podem ser ocultadas.
+- Em Ajustes, selecione **Restaurar backup JSON**. Após a validação, escolha se deseja baixar uma cópia de segurança. Confira o download antes de confirmar a substituição no segundo diálogo. Cancelar a substituição mantém os dados locais.
+- A restauração é uma transação única e é interrompida se outra aba gravar entre a leitura da cópia e a substituição. Arquivos com identificadores duplicados, vínculos ausentes ou conclusão incompatível com as subtarefas são recusados. Se um arquivo antigo for recusado, guarde o original e confira os registros na origem antes de exportar novamente.
+- O banco Dexie e o formato de backup continuam na versão 1. Ocorrências podem manter categorias e subtarefas diferentes do modelo atual. Justificativas preservam o motivo histórico mesmo após sua remoção da lista.

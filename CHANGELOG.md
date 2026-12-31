@@ -1,4 +1,11 @@
 # Histórico
+## 1.4.4 — Estabilidade e integridade
+- A conclusão acompanha a edição de subtarefas em tarefas únicas, ocorrências e séries.
+- O mapa de calor usa a conclusão real ponderada, sem alterar os indicadores ou as sequências.
+- A restauração valida vínculos, identificadores e conclusão antes de oferecer uma cópia de segurança e substituir os dados em uma transação.
+- A exclusão de categorias pede confirmação e preserva o bloqueio de categorias vinculadas.
+- Sem migração de banco, mudança no formato de backup ou atualização de dependências.
+
 ## 1.4.3 — Refinamento visual mobile
 - Barra inferior e botão flutuante em um único dock responsivo, sem sobreposição durante a rolagem.
 - Tarefas mais compactas; ações agrupadas no menu em telas pequenas, sem perder edição ou justificativa.
