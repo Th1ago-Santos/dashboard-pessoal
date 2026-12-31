@@ -187,6 +187,18 @@ test('personaliza movimento, persistência e acessibilidade',async({page})=>{
  await expect(page.locator('html')).toHaveAttribute('data-motion','off')
  await page.getByLabel('Gestos de deslize e toque prolongado').uncheck()
  await expect(page.getByLabel('Gestos de deslize e toque prolongado')).not.toBeChecked()
+ // Permitir que a gravação assíncrona no IndexedDB termine antes do reload.
+ await expect.poll(()=>page.evaluate(()=>new Promise<boolean>((resolve,reject)=>{
+  const request=indexedDB.open('dashboard-pessoal')
+  request.onerror=()=>reject(request.error)
+  request.onsuccess=()=>{
+   const db=request.result,tx=db.transaction('state','readonly')
+   const read=tx.objectStore('state').get('main')
+   read.onerror=()=>reject(read.error)
+   read.onsuccess=()=>resolve(read.result?.settings?.appearance?.swipe===false)
+   tx.oncomplete=()=>db.close()
+  }
+ }))).toBe(true)
  await page.reload()
  await expect(page.locator('html')).toHaveAttribute('data-motion','off')
  await page.getByRole('button',{name:'Ajustes',exact:true}).click()
