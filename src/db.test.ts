@@ -112,3 +112,39 @@ it('altera uma justificativa sem modificar registros vizinhos ou motivo padrão 
  expect(recovered?.occurrences[0].justification?.impact).toBe('excused')
  expect(recovered?.settings.appearance).toMatchObject({motion:'off',hideNav:true,swipe:false})
 })
+
+import {toggleSubtask} from './db'
+describe('subtarefas individuais',()=>{
+ it('persiste toques sequenciais, conclui ao completar todas e reabre ao desmarcar',async()=>{
+  const d=day(),t={...routine,start:d,effective:d,subs:['1L','1L','Revisão']}
+  const s=blank();s.tasks=[t];materialize(s,add(d,1));await restore(s)
+  const id=s.occurrences[0].id
+  await Promise.all([change(x=>{toggleSubtask(x,id,0,d)}),change(x=>{toggleSubtask(x,id,1,d)})])
+  let stored=(await db.state.get('main'))!
+  expect(stored.occurrences[0].subs.map(x=>x.done)).toEqual([true,true,false])
+  expect(stored.occurrences[0].status).toBe('pending')
+  await change(x=>{toggleSubtask(x,id,2,d)})
+  stored=(await db.state.get('main'))!
+  expect(stored.occurrences[0].status).toBe('done')
+  expect(stored.occurrences[0].completed).toBe(d)
+  expect(stored.occurrences[1].subs.every(x=>!x.done)).toBe(true)
+  await change(x=>{toggleSubtask(x,id,0,d)})
+  stored=(await db.state.get('main'))!
+  expect(stored.occurrences[0].status).toBe('pending')
+  expect(stored.occurrences[0].completed).toBeNull()
+  expect(stored.occurrences[0].subs.map(x=>x.done)).toEqual([false,true,true])
+  await change(x=>toggle(x,id));expect((await db.state.get('main'))!.occurrences[0].subs.every(x=>x.done)).toBe(true)
+ })
+ it('protege futuras, canceladas, pausadas, excluídas e índices inválidos; preserva justificativa parcial',()=>{
+  const d=day(),s=blank(),t={...routine,subs:['A','B']}
+  const o=occurrence(t,d);s.occurrences=[o,occurrence(t,add(d,1))]
+  justify(s,[o.id],defaultReasons[0],'Serviço',d)
+  expect(toggleSubtask(s,o.id,-1,d)).toBe(false)
+  expect(toggleSubtask(s,s.occurrences[1].id,0,d)).toBe(false)
+  o.status='cancelled';expect(toggleSubtask(s,o.id,0,d)).toBe(false)
+  o.status='pending';o.paused=true;expect(toggleSubtask(s,o.id,0,d)).toBe(false);delete o.paused
+  o.deletedAt=d;expect(toggleSubtask(s,o.id,0,d)).toBe(false);delete o.deletedAt
+  expect(toggleSubtask(s,o.id,0,d)).toBe(true);expect(o.justification).toBeDefined()
+  expect(toggleSubtask(s,o.id,1,d)).toBe(true);expect(o.justification).toBeUndefined()
+ })
+})

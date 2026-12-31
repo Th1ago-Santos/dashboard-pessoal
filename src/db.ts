@@ -98,6 +98,17 @@ export function moveOccurrence(s:Backup,ids:string[],id:string,direction:number)
  s.settings.taskOrder=[...(s.settings.taskOrder??[]).filter(x=>!ids.includes(x)),...next]
 }
 export function toggle(s:Backup,id:string){const o=s.occurrences.find(o=>o.id===id);if(!o||o.deletedAt||o.paused||o.status==='cancelled')return;const done=o.status!=='done';o.status=done?'done':'pending';o.completed=done?day():null;delete o.justification;o.subs.forEach(sub=>sub.done=done)}
+// Toggle the current stored value, not a DOM event that can change before IndexedDB runs.
+export function toggleSubtask(s:Backup,id:string,index:number,today=day()){
+ const o=s.occurrences.find(x=>x.id===id)
+ if(!o||o.deletedAt||o.paused||o.status==='cancelled'||(o.date!==null&&o.date>today)||!Number.isInteger(index)||!o.subs[index])return false
+ o.subs[index].done=!o.subs[index].done
+ const done=o.subs.every(sub=>sub.done)
+ o.status=done?'done':'pending'
+ o.completed=done?today:null
+ if(done)delete o.justification
+ return true
+}
 export async function restore(raw:unknown){const s=schema.parse(raw);if(new Set(s.occurrences.map(o=>o.id)).size!==s.occurrences.length||new Set(s.tasks.map(t=>t.id)).size!==s.tasks.length||new Set(s.categories.map(c=>c.id)).size!==s.categories.length)throw Error('Backup contém identificadores duplicados');await db.state.put({...s,id:'main'})}
 
 // Snapshot the label and metric treatment so editing a reason does not rewrite history.
