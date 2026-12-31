@@ -1,4 +1,4 @@
-import {useRef,useState,type PointerEvent,type ReactNode} from 'react'
+import {useEffect,useRef,useState,type PointerEvent,type ReactNode} from 'react'
 import {Check,GripVertical,ArrowUp,ArrowDown,Eye,EyeOff,RotateCcw,Palette} from 'lucide-react'
 import {defaultAppearance,type Appearance,type Settings} from './model'
 export const themes: {id:Settings['theme'];name:string;bg:string;panel:string;accent:string;heat:string}[]=[
@@ -40,8 +40,16 @@ export function WidgetOrder({settings,labels,patch}:{settings:Settings,labels:Re
  <button className="icon-button" aria-label={(i<0?'Exibir ':'Ocultar ')+labels[k]} onClick={()=>void patch({widgets:i<0?[...list,k]:list.filter(x=>x!==k)})}>{i<0?<EyeOff size={18}/>:<Eye size={18}/>}</button><span className="grow">{labels[k]}</span>
  {i>=0&&<><button disabled={i===0} className="icon-button" aria-label={'Mover '+labels[k]+' acima'} onClick={()=>void patch({widgets:moveWidget(list,k,list[i-1])})}><ArrowUp size={16}/></button><button disabled={i===list.length-1} className="icon-button" aria-label={'Mover '+labels[k]+' abaixo'} onClick={()=>void patch({widgets:moveWidget(list,k,list[i+1])})}><ArrowDown size={16}/></button></>}</div>})}</>
 }
-export function SwipeActions({children,actions}:{children:(toggle:()=>void,open:boolean)=>ReactNode,actions:ReactNode}){
- const [open,setOpen]=useState(false);const start=useRef<{x:number,y:number}|null>(null)
- return <div className="swipe-container" onTouchStart={e=>{const t=e.touches[0];start.current={x:t.clientX,y:t.clientY}}} onTouchEnd={e=>{const p=start.current;start.current=null;if(!p)return;const t=e.changedTouches[0],dx=t.clientX-p.x,dy=t.clientY-p.y;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.4)setOpen(dx<0)}} onTouchCancel={()=>{start.current=null}}>{children(()=>setOpen(x=>!x),open)}{open&&<div className="swipe-actions">{actions}<button type="button" className="secondary" onClick={()=>setOpen(false)}>Fechar</button></div>}</div>
+export function SwipeActions({children,actions,enabled=true,onComplete,onLongPress}:{children:(toggle:()=>void,open:boolean)=>ReactNode,actions:ReactNode,enabled?:boolean,onComplete?:()=>void,onLongPress?:()=>void}){
+ const [open,setOpen]=useState(false)
+ const [offset,setOffset]=useState(0)
+ const start=useRef<{x:number,y:number}|null>(null), timer=useRef<ReturnType<typeof setTimeout>|null>(null), consumed=useRef(false)
+ const cancelTimer=()=>{if(timer.current!==null)clearTimeout(timer.current);timer.current=null}
+ const cancel=()=>{cancelTimer();start.current=null;setOffset(0)}
+ useEffect(()=>()=>cancelTimer(),[])
+ return <div className="swipe-container" onClickCapture={e=>{if(consumed.current){e.stopPropagation();e.preventDefault();consumed.current=false}}} onTouchStart={e=>{if(!enabled||e.touches.length!==1)return;consumed.current=false;const t=e.touches[0];if((e.target as HTMLElement).closest('button,input,a,label,.swipe-actions'))return;start.current={x:t.clientX,y:t.clientY};if(onLongPress)timer.current=setTimeout(()=>{consumed.current=true;start.current=null;onLongPress()},550)}} onTouchMove={e=>{const p=start.current;if(!p)return;const t=e.touches[0],dx=t.clientX-p.x,dy=t.clientY-p.y;if(Math.abs(dx)>10||Math.abs(dy)>10)cancelTimer();if(Math.abs(dy)>Math.abs(dx)&&Math.abs(dy)>16){cancel();return}if(Math.abs(dx)>15&&Math.abs(dx)>Math.abs(dy)*1.4)setOffset(Math.max(-86,Math.min(86,dx*.55)))}} onTouchEnd={e=>{const p=start.current;cancel();if(!p)return;const t=e.changedTouches[0],dx=t.clientX-p.x,dy=t.clientY-p.y;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.4){consumed.current=true;if(dx<0)setOpen(true);else if(onComplete){onComplete();setOpen(false)}else setOpen(false)}}} onTouchCancel={cancel}>
+ {offset!==0&&<div aria-hidden="true" className={'swipe-hint '+(offset>0?'swipe-done':'')}>{offset>0?(onComplete?'Concluir':'Fechar'):'Ações'}</div>}
+ <div className={'swipe-content '+(offset?'dragging':'')} style={offset?{translate:offset+'px 0'}:undefined}>{children(()=>setOpen(x=>!x),open)}</div>
+ {open&&<div className="swipe-actions">{actions}<button type="button" className="secondary" onClick={()=>setOpen(false)}>Fechar</button></div>}</div>
 }
 export function vibrate(enabled:boolean){if(enabled&&typeof navigator.vibrate==='function'){try{navigator.vibrate(15)}catch{/* unsupported */}}}

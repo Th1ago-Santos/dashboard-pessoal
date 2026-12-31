@@ -57,3 +57,26 @@ input[type=range]{accent-color:var(--accent);padding:0 6px;min-height:42px}
 .task-line>input[type=checkbox]{flex:none;width:19px;height:19px;accent-color:var(--accent)}
 .task-notes{white-space:pre-wrap;overflow-wrap:anywhere}
 .task-link{font-size:.75rem;color:var(--accent);text-decoration:underline}
+
+/* Motion: composited transforms/opacity, opt-in chrome hiding, system accessibility. */
+@property --p { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+:root{--motion-duration:200ms;--motion-distance:6px}
+:root[data-motion=normal]{--motion-duration:340ms;--motion-distance:12px}
+@keyframes page-in{from{opacity:.76}to{opacity:1}}
+@keyframes sheet-in{from{opacity:.85;translate:0 20px}to{opacity:1;translate:0 0}}
+@keyframes quick-in{from{opacity:.5;translate:0 -5px}to{opacity:1;translate:0 0}}
+:root[data-motion]:not([data-motion=off])[data-page-motion=true] main{animation:page-in var(--motion-duration) ease-out}
+:root[data-motion]:not([data-motion=off]) .modal{animation:sheet-in var(--motion-duration) cubic-bezier(.2,.8,.2,1)}
+:root[data-motion]:not([data-motion=off]) .swipe-actions{animation:quick-in var(--motion-duration) ease-out}
+:root[data-motion]:not([data-motion=off])[data-chart-motion=true] .ring{transition:--p var(--motion-duration) ease-out}
+:root[data-motion]:not([data-motion=off])[data-chart-motion=true] .track>div,:root[data-motion]:not([data-motion=off])[data-chart-motion=true] .week-mini-track>div{transition-duration:var(--motion-duration)}
+:root[data-chart-motion=false] .track>div,:root[data-chart-motion=false] .week-mini-track>div,:root[data-chart-motion=false] .ring{transition:none}
+:root[data-motion]:not([data-motion=off]) .heat button{transition:background-color var(--motion-duration),transform 150ms}
+:root[data-motion=off] *, :root[data-motion=off] *::before,:root[data-motion=off] *::after{animation:none!important;transition:none!important}
+.swipe-container{position:relative;overflow:hidden}.swipe-content{position:relative;background:var(--panel);transition:translate var(--motion-duration) ease-out}.swipe-content.dragging{transition:none}
+.swipe-hint{position:absolute;inset:0 0 auto;min-height:52px;display:flex;align-items:center;justify-content:flex-end;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--accent) 23%,var(--panel));color:var(--accent);font-size:12px;font-weight:700;pointer-events:none}.swipe-hint.swipe-done{justify-content:flex-start;color:var(--heat);background:color-mix(in srgb,var(--heat) 17%,var(--panel))}
+.pull-indicator{display:flex;justify-content:center;gap:8px;align-items:center;color:var(--accent);font-size:12px;padding:8px}
+:root[data-pull-refresh=true] {overscroll-behavior-y:contain}
+.impact-picker{border-top:1px solid var(--border);padding-top:8px}.impact-picker label:has(input:checked){outline:1px solid var(--accent)}
+@media(max-width:999px){.app nav,.app .fab{transition:translate var(--motion-duration) ease-out}.app[data-nav-hidden=true] nav:not(:focus-within){translate:0 calc(100% + 8px)}.app[data-nav-hidden=true] .fab{translate:0 60px}.app .top{position:sticky;top:0;z-index:3;background:var(--bg)}.app[data-scrolled=true] .top{box-shadow:0 6px 12px #0001}.app[data-scrolled=true] .top .eyebrow{opacity:.7}.app[data-scrolled=true] .top h1{font-size:23px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
