@@ -1,4 +1,9 @@
 # Histórico
+## 1.4.5 — Segurança e publicação
+- Atualiza Vitest para 4.1.12 e Zod para 4.6.7. Mantém o formato das revisões semanais, dos backups e do IndexedDB.
+- Amplia a validação para branches e PRs, inclui auditorias e monitoramento semanal e exige autorização manual da versão e do commit para o Pages.
+- Documenta proteções administrativas recomendadas e recuperação em SECURITY.md.
+
 ## 1.4.4 — Estabilidade e integridade
 - A conclusão acompanha a edição de subtarefas em tarefas únicas, ocorrências e séries.
 - O mapa de calor usa a conclusão real ponderada, sem alterar os indicadores ou as sequências.
