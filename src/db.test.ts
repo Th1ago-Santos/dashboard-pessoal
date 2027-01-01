@@ -240,3 +240,13 @@ it('cancelar após obter a cópia não grava o backup',async()=>{
  })).toBe(false)
  expect(await db.state.get('main')).toEqual(before)
 })
+
+it('restaura revisões semanais da v1.4.4 e rejeita valores que não são texto',async()=>{
+ const s=blank()
+ s.settings.reviews={'2026-12-28':'Manter a rotina'}
+ await restore(s)
+ const before=await db.state.get('main')
+ expect(before?.settings.reviews).toEqual(s.settings.reviews)
+ await expect(restore({...s,settings:{...s.settings,reviews:{'2026-12-28':42}}})).rejects.toThrow()
+ expect(await db.state.get('main')).toEqual(before)
+})

@@ -1,12 +1,15 @@
-# Dashboard Pessoal • 1.4.4
+# Dashboard Pessoal • 1.4.5
 
 PWA de uso pessoal, em português, mobile-first. Nenhum login, servidor ou rastreamento. IndexedDB (Dexie) armazena tarefas e configurações no navegador. O código não inclui dados pessoais nem segredos.
 
 ## Rodar localmente
-Node.js 22+ e npm:
+Use Node.js 22 LTS ou 24 LTS com npm.
 ```sh
 npm ci
 npm test
+node --test scripts/check-release.test.mjs
+npm audit --omit=dev
+npm audit
 npm run dev
 npm run build
 npm run preview
@@ -16,13 +19,13 @@ npm run test:e2e
 ```
 O funcionamento offline e a instalação são testáveis na compilação de produção servida por HTTPS ou localhost.
 
-## Publicação no GitHub Pages
-1. Crie o repositório público vazio `dashboard-pessoal` e envie os arquivos deste projeto à branch `main`.
-2. Em Settings → Pages → Build and deployment → Source, escolha **GitHub Actions**.
-3. Em Actions, execute “Testar e publicar” (Run workflow) se não tiver executado automaticamente. O workflow testa, compila e publica `dist`.
-4. Abra o endereço exibido no resultado do deployment. Não mude a origem/endereço sem antes exportar backup.
-5. No Samsung/Android, abra o endereço HTTPS no Chrome, menu ⋮ → Instalar aplicativo (ou Adicionar à tela inicial), confirme e abra o ícone.
-6. Novos commits em main acionam testes e publicação. O service worker verifica versões e informa quando uma nova versão está pronta; toque em Atualizar após finalizar sua edição. Ao fechar todas as instâncias, a nova versão também poderá ser ativada pelo navegador. IndexedDB não é apagado pelo service worker.
+## Validação e publicação no GitHub Pages
+
+O workflow **Validação** executa em pushes de branches, pull requests para main, execuções manuais e semanalmente. Ele testa o aplicativo, verifica a autorização com simulações, compila com TypeScript e Vite, executa Playwright e audita a árvore de produção e a árvore completa. Consulte os relatórios na execução do GitHub Actions.
+
+Após aprovação explícita da versão e integração por PR, aguarde o resultado verde do commit de main. Em Actions, escolha **Publicar versão aprovada**, selecione main e informe a versão sem v e o SHA completo desse commit. O fluxo valida novamente o código antes do deploy. O push em main sozinho só valida. As regras passam a valer quando os novos workflows estiverem na branch padrão.
+
+Consulte [SECURITY.md](SECURITY.md) para proteções recomendadas, riscos, publicação e rollback. Mantenha a origem do Pages para preservar o IndexedDB. No Android, abra o site no Chrome e use Instalar aplicativo. Quando houver atualização, termine a edição e toque em Atualizar.
 
 ## Regras
 - Categorias iniciais editáveis, peso 1 por padrão. O percentual geral é a média ponderada da taxa de conclusão por categoria com tarefas contabilizáveis; os contadores são absolutos.

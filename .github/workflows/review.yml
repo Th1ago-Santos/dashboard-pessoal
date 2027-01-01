@@ -1,25 +1,82 @@
-name: Validar prévia UI/UX
+name: Validação
 on:
   push:
-    branches: [ui-ux-v1.4.3]
+    branches: ['**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 9 * * 1'
+  workflow_call:
+    inputs:
+      release:
+        type: boolean
+        default: false
+      version:
+        type: string
+      commit:
+        type: string
+
 permissions:
   contents: read
+
 jobs:
-  review:
+  validate:
+    name: Validar
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
-          cache: npm
+      - name: Verificar autorização, versão e commit
+        if: inputs.release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          COMMIT: ${{ inputs.commit }}
+        run: node scripts/check-release.mjs
       - run: npm ci
       - run: npm test
-      - run: npm run build
+      - run: node --test scripts/check-release.test.mjs
+      - run: npm run build # tsc --noEmit e vite build
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - run: npm run test:e2e -- --reporter=list,html
+        env:
+          PLAYWRIGHT_HTML_OPEN: never
+      - name: Auditoria da aplicação
+        if: ${{ !cancelled() }}
+        run: npm audit --omit=dev --audit-level=high
+      - name: Auditoria completa
+        if: ${{ !cancelled() }}
+        run: npm audit --audit-level=high
+      - name: Relatório Playwright e capturas fictícias
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: previa-ui-ux
-          path: test-results/preview
+          name: revisao-${{ github.run_attempt }}
+          path: |
+            playwright-report/
+            test-results/preview/
+          retention-days: 7
+          if-no-files-found: warn
+      - name: Empacotar somente a compilação validada
+        if: success() && inputs.release && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        run: |
+          test -f dist/index.html
+          test -f dist/sw.js
+          test -z "$(find dist -type l -print -quit)"
+          tar --hard-dereference -cf "$RUNNER_TEMP/artifact.tar" -C dist .
+          sha256sum "$RUNNER_TEMP/artifact.tar" >> "$GITHUB_STEP_SUMMARY"
+      - name: Anexar pacote imutável desta execução
+        if: success() && inputs.release && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          path: ${{ runner.temp }}/artifact.tar
+          if-no-files-found: error
+          compression-level: 0
+          name: pages-${{ github.sha }}
+          retention-days: 1
