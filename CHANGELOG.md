@@ -1,4 +1,10 @@
 # Histórico
+## 1.4.6 — Fundação técnica e Design System
+- Separa componentes visuais, formulários, tarefas e indicadores em módulos reutilizáveis.
+- Centraliza tokens de tema, espaçamento e controles; melhora foco, contraste de ações, progresso acessível e adaptação mobile/desktop.
+- Modais nativos isolam o fundo, mantêm foco e restauram o controle anterior, incluindo editor de recorrência.
+- Sem alteração de regras de negócio, dependências, banco IndexedDB, backups ou fluxo de publicação.
+
 ## 1.4.5 — Segurança e publicação
 - Atualiza Vitest para 4.1.12 e Zod para 4.6.7. Mantém o formato das revisões semanais, dos backups e do IndexedDB.
 - Amplia a validação para branches e PRs, inclui auditorias e monitoramento semanal e exige autorização manual da versão e do commit para o Pages.

@@ -1,4 +1,4 @@
-# Dashboard Pessoal • 1.4.5
+# Dashboard Pessoal • 1.4.6
 
 PWA de uso pessoal, em português, mobile-first. Nenhum login, servidor ou rastreamento. IndexedDB (Dexie) armazena tarefas e configurações no navegador. O código não inclui dados pessoais nem segredos.
 
@@ -73,3 +73,7 @@ Em Ajustes, escolha entre Sistema, AMOLED Black, Grafite, Midnight Blue, Deep Pu
 - Em Ajustes, selecione **Restaurar backup JSON**. Após a validação, escolha se deseja baixar uma cópia de segurança. Confira o download antes de confirmar a substituição no segundo diálogo. Cancelar a substituição mantém os dados locais.
 - A restauração é uma transação única e é interrompida se outra aba gravar entre a leitura da cópia e a substituição. Arquivos com identificadores duplicados, vínculos ausentes ou conclusão incompatível com as subtarefas são recusados. Se um arquivo antigo for recusado, guarde o original e confira os registros na origem antes de exportar novamente.
 - O banco Dexie e o formato de backup continuam na versão 1. Ocorrências podem manter categorias e subtarefas diferentes do modelo atual. Justificativas preservam o motivo histórico mesmo após sua remoção da lista.
+
+### Design System
+
+Consulte [design-system/dashboard-pessoal/MASTER.md](design-system/dashboard-pessoal/MASTER.md) antes de modificar a interface. Os tokens estão em `src/design/tokens.css`; componentes compartilhados em `src/ui` e `src/design/components.css`. A interface preserva as preferências locais e é adaptada para celular, tablet e desktop.
