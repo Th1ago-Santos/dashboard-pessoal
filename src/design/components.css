@@ -1,0 +1,101 @@
+/* Design system: shared component contracts and adaptive layout. */
+body {line-height: 1.5}
+main {gap: var(--gap)}
+.card {padding: var(--pad); gap: var(--gap)}
+.primary,.secondary,.danger,.file-button {border-radius:var(--radius-control);min-height:var(--control-height)}
+.icon-button,.notification {min-width:var(--control-height);min-height:var(--control-height)}
+.icon-button svg {width:var(--icon-action);height:var(--icon-action);flex-shrink:0}
+nav button svg {width:var(--icon-nav);height:var(--icon-nav)}
+.fab-label {display:none}
+.tabs button {min-height:var(--control-height)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,summary:focus-visible {
+  outline:2px solid var(--focus-ring);outline-offset:2px
+}
+.skip-link {
+  position:fixed;top:var(--space-2);left:var(--space-2);z-index:100;
+  padding:var(--space-3);border-radius:var(--radius-control);background:var(--panel);color:var(--text);
+  translate:0 -160%;
+}
+.skip-link:focus {translate:0}
+main:focus {outline:none}
+.eyebrow,.text-button,.task-link,.notice button,.subtask-header strong,.purple,
+nav button.active,.section-title h2 svg,.repeat-trigger svg:first-child,.pull-indicator {color:var(--accent-text)}
+.error,.danger {color:var(--danger-ink)}
+.green {color:color-mix(in srgb,var(--heat) 42%,var(--text))}
+.repeat-weekdays button.chosen {background:var(--accent)}
+button:not(:disabled):active {filter:brightness(.93)}
+input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea {font-size:max(16px,var(--body-size))}
+.track[role]>div,.subtask-progress>div {
+  width:100%;transform-origin:left center;transform:scaleX(var(--progress,0));transition:transform var(--motion-duration) ease-out
+}
+:root[data-chart-motion=false] .track[role]>div,:root[data-chart-motion=false] .subtask-progress>div {transition:none}
+.task-text small,.subtask-label {overflow-wrap:anywhere}
+.task-actions {align-self:center}
+.week-mini small,.legend small {font-size:11px}
+.file-button:focus-within {outline:2px solid var(--focus-ring);outline-offset:2px}
+
+/* Native dialog top layer avoids transforms, backdrop-filter and stacking-context conflicts. */
+dialog.overlay {
+  margin:0;inset:0;width:100%;height:100%;max-width:none;max-height:none;
+  padding:0;border:0;background:transparent;color:var(--text);overflow:hidden;
+  backdrop-filter:none;
+}
+dialog.overlay:not([open]) {display:none}
+dialog.overlay[open] {display:flex}
+dialog.overlay::backdrop {background:#0009;backdrop-filter:blur(4px)}
+html:has(dialog[open]) {overflow:hidden;scrollbar-gutter:stable}
+dialog .modal {
+  max-height:calc(100dvh - max(20px,env(safe-area-inset-top)));
+  max-width:600px;
+  padding:var(--space-4) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
+  scroll-padding-block:80px var(--space-4);
+  border-radius:var(--radius-sheet) var(--radius-sheet) 0 0;
+}
+dialog .modal>header.section-title {top:calc(-1 * var(--space-4));padding-block:var(--space-2);margin-bottom:0}
+dialog .modal :is(button,input,select,textarea):focus-visible {scroll-margin-block:var(--space-2)}
+dialog .modal .section-title h2 {line-height:1.25}
+.repeat-weekdays button {min-height:44px;max-width:none;aspect-ratio:auto;border-radius:var(--radius-control)}
+.icon-grid button {min-height:44px}
+.repeat-time button {min-width:44px;min-height:44px}
+@media (max-width:380px){
+  .repeat-weekdays {grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-2)}
+  .icon-grid {grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media (max-width:999px){
+  .app .top {z-index:var(--layer-header)}
+  .bottom-dock {z-index:var(--layer-navigation)}
+  .app .bottom-dock nav button span {font-size:clamp(10px,2.8vw,12px);white-space:normal;overflow-wrap:normal}
+}
+@media (min-width:760px) {
+  dialog .modal {border-radius:var(--radius-sheet);margin:var(--space-4);max-height:calc(100dvh - 48px)}
+  dialog.overlay {align-items:center}
+}
+@media (min-width:1000px) {
+  .app {max-width:var(--shell-width);padding-inline:calc(var(--sidebar-width) + 2 * var(--desktop-gutter)) var(--desktop-gutter)}
+  /* Desktop: put the primary action into the sidebar instead of covering cards. */
+  .app .bottom-dock {
+    position:fixed;left:max(var(--desktop-gutter),calc((100vw - var(--shell-width))/2 + var(--desktop-gutter)));
+    top:var(--desktop-gutter);width:var(--sidebar-width);display:flex;flex-direction:column-reverse;
+    gap:var(--space-3);z-index:var(--layer-navigation);max-height:calc(100dvh - 2 * var(--desktop-gutter));overflow:auto;
+  }
+  .app .bottom-dock nav {position:static;width:100%;flex:none}
+  .app .bottom-dock .fab {position:static;width:100%;height:48px;flex:none;display:flex;align-items:center;justify-content:center;gap:var(--space-2);border-radius:var(--radius-control);box-shadow:none}
+  .app .fab svg {width:var(--icon-action);height:var(--icon-action)}
+  .fab-label {display:inline;font-weight:700;font-size:var(--body-size)}
+  .page-grid {max-width:none}
+  .dashboard-grid {gap:var(--space-4)}
+  .page-tasks>.tabs {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .page-tasks>.tabs button {white-space:normal}
+  .theme-grid {grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(min-width:1200px){
+  .page-tasks>.tabs {grid-template-columns:repeat(8,minmax(0,1fr))}
+}
+@media (max-height:500px) and (orientation:landscape) {
+  dialog .modal {max-height:calc(100dvh - 12px);margin-block:6px}
+  .app .top {position:relative}
+  html {scroll-padding-top:12px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .track[role]>div,.subtask-progress>div {transition:none}
+}
